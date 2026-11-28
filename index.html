@@ -446,6 +446,16 @@
     .group-row .g-name { min-width: 72px; font-weight: 600; font-size: 14px; }
     .group-row input { flex: 1; padding: 8px 10px; font-size: 14px; }
     .login-card.wide { max-width: 680px; }
+    .bill-img-wrap {
+      border: 1px solid var(--border); border-radius: 8px; background: #f8f9fa;
+      padding: 8px; margin-bottom: 12px; max-height: 55vh; overflow-y: auto; text-align: center;
+    }
+    .bill-img-wrap img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 0 auto; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+    .liff-steps {
+      background: #f8f4fe; border: 1px solid #d7c9f2; border-radius: 8px;
+      padding: 10px 14px; font-size: 13px; line-height: 1.75; margin-bottom: 14px; color: var(--text);
+    }
+    .liff-steps ol { margin: 4px 0 0 18px; }
     @media (max-width: 640px) {
       .billing-total-box { text-align: left; }
       .billing-twd { font-size: 18px; }
@@ -776,20 +786,64 @@
   </div>
 
   <div class="login-mask" id="billLineOverlay" style="display:none">
-    <div class="login-card">
+    <div class="login-card wide">
       <button type="button" class="line-x" data-close="billLineOverlay">×</button>
       <h2 id="billLineTitle">請款明細</h2>
-      <p>可切換「精簡版」或「含逐筆明細版」，點「分享到 LINE」或「複製文字」傳給對方。</p>
+      <p id="billLineHint">可切換「含逐筆明細」「精簡總額」或「帳單圖片（PNG）」直接貼到 LINE；若有設定 LIFF ID 也可直接送出 Flex 卡片。</p>
       <div class="filter-row" style="margin-bottom:8px;">
         <button type="button" class="filter-btn active" id="btnBillModeDetail">含逐筆明細</button>
         <button type="button" class="filter-btn" id="btnBillModeSimple">精簡總額</button>
+        <button type="button" class="filter-btn" id="btnBillModeImage">帳單圖片 (PNG)</button>
       </div>
-      <pre class="line-text" id="billLineText" style="max-height:48vh;overflow-y:auto;"></pre>
-      <div class="btn-row">
-        <a class="btn-submit line-share-btn" id="btnBillLineShare" target="_blank" rel="noopener" href="#">分享到 LINE</a>
-        <button type="button" class="btn-clear" id="btnBillLineCopy">複製文字</button>
-        <button type="button" class="btn-clear" data-close="billLineOverlay">關閉</button>
+      <div id="billTextSection">
+        <pre class="line-text" id="billLineText" style="max-height:48vh;overflow-y:auto;"></pre>
+        <div class="btn-row">
+          <a class="btn-submit line-share-btn" id="btnBillLineShare" target="_blank" rel="noopener" href="#">分享到 LINE</a>
+          <button type="button" class="btn-clear" id="btnBillLineCopy">複製文字</button>
+          <button type="button" class="btn-green" id="btnBillFlexSend">傳送 Flex 卡片 (LINE)</button>
+          <button type="button" class="btn-clear" data-close="billLineOverlay">關閉</button>
+        </div>
       </div>
+      <div id="billImageSection" style="display:none;">
+        <div class="bill-img-wrap">
+          <img id="billImgPreview" alt="帳單明細圖片">
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-submit" id="btnBillImgCopy">複製圖片</button>
+          <button type="button" class="btn-green" id="btnBillImgShare" style="display:none;">分享圖片</button>
+          <button type="button" class="btn-clear" id="btnBillImgDown">下載圖片 PNG</button>
+          <button type="button" class="btn-clear" data-close="billLineOverlay">關閉</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="login-mask" id="liffConfigOverlay" style="display:none">
+    <div class="login-card">
+      <button type="button" class="line-x" data-close="liffConfigOverlay">×</button>
+      <h2>LINE Flex 卡片設定 (LIFF)</h2>
+      <p>設定免費的 LINE LIFF ID 後，即可從「LINE 請款」直接挑選好友／群組傳送漂亮的 Flex 卡片（不需建立官方帳號，也不需家人加好友）。</p>
+      <div class="liff-steps">
+        <strong>5 步驟取得免費 LIFF ID：</strong>
+        <ol>
+          <li>用 LINE 帳號登入 <a href="https://developers.line.biz/console/" target="_blank" rel="noopener">LINE Developers Console</a>，建立一個 Provider 與 <b>LINE Login</b> Channel。</li>
+          <li>進到 Channel 的 <b>LIFF</b> 分頁 → Add（Size 選 Full）。</li>
+          <li><b>Endpoint URL</b> 填入：<code style="word-break:break-all;">https://ialyanny.github.io/taobao-shipment/</code></li>
+          <li>Scopes 勾選 <code>openid</code>、<code>profile</code>，並開啟下方的 <b>Share Target Picker</b>。</li>
+          <li>複製產生的 <b>LIFF ID</b>（格式如 <code>1234567890-AbCdEfGh</code>）貼到下方儲存即可。</li>
+        </ol>
+      </div>
+      <form id="liffConfigForm" autocomplete="off">
+        <div class="field">
+          <label for="liffIdInput">LINE LIFF ID（留空可清除）</label>
+          <input type="text" id="liffIdInput" placeholder="例如 2001234567-xYzAbCdE">
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn-submit">儲存設定</button>
+          <button type="button" class="btn-clear" data-close="liffConfigOverlay">取消</button>
+        </div>
+        <div class="error" id="liffConfigError"></div>
+      </form>
     </div>
   </div>
 
@@ -938,6 +992,7 @@
             <div class="btn-row" id="billingAdminTools" style="display:none;">
               <button type="button" class="btn-sm btn-green" id="btnNewManualBill">＋ 新增獨立帳單</button>
               <button type="button" class="btn-sm" id="btnGroupConfig">帳務群組設定</button>
+              <button type="button" class="btn-sm" id="btnLiffConfig">LINE Flex 設定</button>
             </div>
           </div>
           <div id="billingSchemaNotice" class="notice" style="display:none;">
@@ -1037,6 +1092,7 @@
       var noticeText = '廈門海快專線集運倉無法運送食品。\n11 公斤以上才會集運，每公斤 8 元人民幣，包稅 10 元人民幣。';
       var dafaUser = '';
       var dafaPass = '';
+      var lineLiffId = '';
       var DAFA_BASE = 'https://df.omszt.com/siteapi/collectionSite/mall';
       var DAFA_SHOP_ID = '896115513910222848';
       var DAFA_WAREHOUSE = 'TMYT-PT';
@@ -1210,6 +1266,7 @@
             billingGroups: billingGroups,
             shipRate: lineShipRate,
             fxRate: lineFxRate,
+            lineLiffId: lineLiffId,
             notice: noticeText
           }));
         } catch (e) {}
@@ -1284,7 +1341,8 @@
             d.settings && d.settings.notice,
             d.settings && d.settings.billing_groups,
             d.settings && d.settings.billing_ship_rate,
-            d.settings && d.settings.billing_fx_rate
+            d.settings && d.settings.billing_fx_rate,
+            d.settings && d.settings.line_liff_id
           ]);
         } catch (e) { return String(Math.random()); }
       }
@@ -1321,6 +1379,9 @@
           }
           if (d.settings.billing_fx_rate && toNum(d.settings.billing_fx_rate) > 0) {
             lineFxRate = toNum(d.settings.billing_fx_rate);
+          }
+          if (d.settings.line_liff_id != null) {
+            lineLiffId = String(d.settings.line_liff_id || '').trim();
           }
           if (d.settings.billing_groups) {
             try {
@@ -1765,7 +1826,7 @@
       function closeAllOverlays() {
         ['editOverlay', 'claimOverlay', 'noticeOverlay', 'lineOverlay', 'pwOverlay',
          'settleOverlay', 'paymentOverlay', 'extraItemOverlay', 'manualBillOverlay',
-         'groupConfigOverlay', 'billLineOverlay'].forEach(function (id) {
+         'groupConfigOverlay', 'billLineOverlay', 'liffConfigOverlay'].forEach(function (id) {
           var el = $(id); if (el) el.style.display = 'none';
         });
       }
@@ -3100,31 +3161,472 @@
         renderBilling();
         showToast('帳務群組設定已儲存');
       }
+      var billImgBlob = null;
+      var billImgUrl = '';
+      var liffSdkPromise = null;
+      var liffInitedId = '';
+
+      function billTargetTitle(s) {
+        var extraMembers = (s.members || []).filter(function (m) { return m && m !== s.groupName; });
+        return s.groupName + (extraMembers.length ? '（含' + extraMembers.join('、') + '）' : '');
+      }
       function buildBillLineText(s, mode) {
-        var lines = ['【淘寶集運請款】' + s.groupName + '｜' + s.batchName];
+        var multiMember = (s.members || []).length > 1;
+        var sep = '────────────────';
+        var lines = [
+          '📦 淘寶集運請款單',
+          '對象：' + billTargetTitle(s),
+          '批次：' + s.batchName,
+          sep
+        ];
         if (mode === 'detail') {
           (s.items || []).forEach(function (it, i) {
-            var parts = [];
-            if (toNum(it.amount) !== 0) parts.push('代付¥' + round2(toNum(it.amount)));
-            if (toNum(it.weight) > 0) parts.push(round2(toNum(it.weight)) + 'kg/運費¥' + round2(toNum(it.shipRmb)));
-            lines.push((i + 1) + '. ' + (it.item || '（未填品項）') + (parts.length ? '（' + parts.join('、') + '）' : '') + ' → NT$' + Math.round(toNum(it.twd)));
+            var itemName = it.item || '（未填品項）';
+            var who = (multiMember && it.name) ? '〔' + it.name + '〕' : '';
+            lines.push((i + 1) + '. ' + itemName + who);
+            if (it.orderNo) lines.push('   單號：' + it.orderNo);
+            var goods = round2(toNum(it.amount));
+            var wt = round2(toNum(it.weight));
+            var ship = round2(toNum(it.shipRmb));
+            var twd = Math.round(toNum(it.twd));
+            if (goods !== 0) {
+              var costLine = '   代付：¥' + goods;
+              if (wt > 0 || ship > 0) costLine += ' ＋ 運費：¥' + ship + '（' + wt + 'kg）';
+              lines.push(costLine);
+              lines.push('   小計：台幣 NT$' + twd);
+            } else {
+              lines.push('   運費：¥' + ship + '（' + wt + 'kg）｜台幣 NT$' + twd);
+            }
+            if (i < (s.items || []).length - 1) lines.push('');
           });
+          lines.push(sep);
         } else {
-          lines.push('共 ' + (s.items ? s.items.length : 0) + ' 項，總重 ' + round2(toNum(s.totalWeight)) + ' kg');
+          lines.push('共 ' + (s.items ? s.items.length : 0) + ' 件｜總重 ' + round2(toNum(s.totalWeight)) + ' kg');
         }
-        lines.push('親情卡代付：¥' + round2(toNum(s.totalGoodsRmb)) + '｜運費：¥' + round2(toNum(s.totalShipRmb)) + '（單價' + s.shipRate + ' / 匯率' + s.fxRate + '）');
-        lines.push('合計：¥' + round2(toNum(s.totalRmb)) + ' ＝ 應付台幣 NT$ ' + Math.round(toNum(s.totalTwd)));
+        lines.push('📊 費用總計（共 ' + (s.items ? s.items.length : 0) + ' 件｜' + round2(toNum(s.totalWeight)) + ' kg）');
+        lines.push('・親情卡代付：¥' + round2(toNum(s.totalGoodsRmb)));
+        lines.push('・海快運費：¥' + round2(toNum(s.totalShipRmb)) + '（' + s.shipRate + '元/kg）');
+        lines.push('・匯率：' + s.fxRate);
+        if (mode === 'simple') lines.push(sep);
+        lines.push('💰 應付台幣：NT$ ' + Math.round(toNum(s.totalTwd)));
         if (s.status === 'paid') lines.push('狀態：已轉帳 ✓');
         else if (s.status === 'partial') lines.push('已收 NT$ ' + Math.round(toNum(s.paidAmount)) + '，尚欠 NT$ ' + Math.max(0, Math.round(toNum(s.totalTwd) - toNum(s.paidAmount))));
         return lines.join('\n');
       }
+      function fitCanvasText(ctx, text, maxW) {
+        var str = String(text || '');
+        if (ctx.measureText(str).width <= maxW) return str;
+        while (str.length > 1 && ctx.measureText(str + '…').width > maxW) {
+          str = str.slice(0, -1);
+        }
+        return str + '…';
+      }
+      function renderBillCanvas(s) {
+        var items = s.items || [];
+        var W = 760;
+        var headerH = 116;
+        var thH = 38;
+        var rowH = 54;
+        var footerH = s.note ? 168 : 142;
+        var H = headerH + thH + Math.max(1, items.length) * rowH + footerH;
+        var dpr = 2;
+        var canvas = document.createElement('canvas');
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        var ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        var font = '"Microsoft JhengHei", "Noto Sans TC", sans-serif';
+
+        // 背景
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        // 紫色標頭
+        ctx.fillStyle = '#673ab7';
+        ctx.fillRect(0, 0, W, headerH);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 24px ' + font;
+        ctx.fillText('淘寶集運請款單', 26, 40);
+        ctx.font = '16px ' + font;
+        ctx.fillStyle = '#ede7f6';
+        ctx.fillText(fitCanvasText(ctx, '對象：' + billTargetTitle(s), W - 210), 26, 72);
+        ctx.fillText(fitCanvasText(ctx, '批次：' + s.batchName, W - 210), 26, 98);
+
+        // 右上角狀態膠囊
+        var stLabel = s.status === 'paid' ? '已轉帳 ✓' : (s.status === 'partial' ? '部分收款' : '未轉帳');
+        var stBg = s.status === 'paid' ? '#e6f4ea' : (s.status === 'partial' ? '#e8f0fe' : '#fdecea');
+        var stFg = s.status === 'paid' ? '#1e8e3e' : (s.status === 'partial' ? '#1a73e8' : '#d93025');
+        ctx.font = 'bold 14px ' + font;
+        var pillW = Math.max(88, ctx.measureText(stLabel).width + 28);
+        var pillX = W - pillW - 24;
+        ctx.fillStyle = stBg;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(pillX, 24, pillW, 30, 15); else ctx.rect(pillX, 24, pillW, 30);
+        ctx.fill();
+        ctx.fillStyle = stFg;
+        ctx.textAlign = 'center';
+        ctx.fillText(stLabel, pillX + pillW / 2, 44);
+        ctx.textAlign = 'left';
+
+        // 表頭
+        var y = headerH;
+        ctx.fillStyle = '#f3f0f8';
+        ctx.fillRect(0, y, W, thH);
+        ctx.fillStyle = '#512da8';
+        ctx.font = 'bold 14px ' + font;
+        var cols = { idx: 26, item: 62, wt: 400, goods: 495, ship: 595, twd: 734 };
+        ctx.fillText('#', cols.idx, y + 24);
+        ctx.fillText('品項 / 單號', cols.item, y + 24);
+        ctx.textAlign = 'right';
+        ctx.fillText('重量', cols.wt, y + 24);
+        ctx.fillText('親情卡(¥)', cols.goods, y + 24);
+        ctx.fillText('運費(¥)', cols.ship, y + 24);
+        ctx.fillText('台幣(NT$)', cols.twd, y + 24);
+        ctx.textAlign = 'left';
+        y += thH;
+
+        var multiMember = (s.members || []).length > 1;
+        if (!items.length) {
+          ctx.fillStyle = '#80868b';
+          ctx.font = '15px ' + font;
+          ctx.fillText('（無明細項目）', cols.item, y + 32);
+          y += rowH;
+        } else {
+          items.forEach(function (it, i) {
+            if (i % 2 === 1) {
+              ctx.fillStyle = '#faf9fd';
+              ctx.fillRect(0, y, W, rowH);
+            }
+            ctx.strokeStyle = '#eceef1';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(20, y + rowH);
+            ctx.lineTo(W - 20, y + rowH);
+            ctx.stroke();
+
+            ctx.fillStyle = '#5f6368';
+            ctx.font = '14px ' + font;
+            ctx.fillText(String(i + 1), cols.idx, y + 24);
+
+            var title = (it.item || '（未填品項）') + ((multiMember && it.name) ? ' 〔' + it.name + '〕' : '');
+            ctx.fillStyle = '#202124';
+            ctx.font = 'bold 15px ' + font;
+            ctx.fillText(fitCanvasText(ctx, title, 280), cols.item, y + 23);
+
+            ctx.fillStyle = '#5f6368';
+            ctx.font = '13px Consolas, "Courier New", monospace';
+            ctx.fillText(it.orderNo ? String(it.orderNo) : (it.isExtra ? '額外項目' : '-'), cols.item, y + 43);
+
+            ctx.textAlign = 'right';
+            ctx.font = '14px ' + font;
+            ctx.fillStyle = '#202124';
+            ctx.fillText(round2(toNum(it.weight)) + ' kg', cols.wt, y + 32);
+            var gAmt = round2(toNum(it.amount));
+            ctx.fillStyle = gAmt !== 0 ? '#e37400' : '#80868b';
+            ctx.fillText(gAmt !== 0 ? '¥' + gAmt : '-', cols.goods, y + 32);
+            ctx.fillStyle = '#202124';
+            ctx.fillText('¥' + round2(toNum(it.shipRmb)), cols.ship, y + 32);
+            ctx.font = 'bold 15px ' + font;
+            ctx.fillStyle = '#512da8';
+            ctx.fillText('NT$ ' + Math.round(toNum(it.twd)), cols.twd, y + 32);
+            ctx.textAlign = 'left';
+            y += rowH;
+          });
+        }
+
+        // 底部合計區
+        ctx.fillStyle = '#f8f4fe';
+        ctx.fillRect(0, y, W, footerH);
+        ctx.strokeStyle = '#d7c9f2';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#202124';
+        ctx.font = '15px ' + font;
+        ctx.fillText('共 ' + items.length + ' 件　｜　總重 ' + round2(toNum(s.totalWeight)) + ' kg　｜　海快 ' + s.shipRate + ' 元/kg　｜　匯率 ' + s.fxRate, 26, y + 34);
+        ctx.fillText('親情卡代付：¥' + round2(toNum(s.totalGoodsRmb)) + '　＋　海快運費：¥' + round2(toNum(s.totalShipRmb)) + '　＝　人民幣 ¥' + round2(toNum(s.totalRmb)), 26, y + 62);
+
+        ctx.fillStyle = '#512da8';
+        ctx.font = 'bold 26px ' + font;
+        ctx.fillText('應付台幣：NT$ ' + Math.round(toNum(s.totalTwd)), 26, y + 106);
+
+        if (s.status === 'partial') {
+          ctx.textAlign = 'right';
+          ctx.font = 'bold 15px ' + font;
+          ctx.fillStyle = '#1a73e8';
+          ctx.fillText('已收 NT$ ' + Math.round(toNum(s.paidAmount)) + ' / 尚欠 NT$ ' + Math.max(0, Math.round(toNum(s.totalTwd) - toNum(s.paidAmount))), W - 26, y + 104);
+          ctx.textAlign = 'left';
+        }
+        if (s.note) {
+          ctx.fillStyle = '#5f6368';
+          ctx.font = '14px ' + font;
+          ctx.fillText(fitCanvasText(ctx, '備註：' + s.note, W - 52), 26, y + 136);
+        }
+        return canvas;
+      }
+      function updateBillImagePreview(s) {
+        var canvas = renderBillCanvas(s);
+        billImgUrl = canvas.toDataURL('image/png');
+        billImgBlob = null;
+        if ($('billImgPreview')) $('billImgPreview').src = billImgUrl;
+        if (canvas.toBlob) {
+          canvas.toBlob(function (blob) {
+            billImgBlob = blob;
+            var shareBtn = $('btnBillImgShare');
+            if (shareBtn) {
+              var canShareFile = false;
+              try {
+                if (navigator.share && navigator.canShare && blob) {
+                  var f = new File([blob], 'bill.png', { type: 'image/png' });
+                  canShareFile = navigator.canShare({ files: [f] });
+                }
+              } catch (e) {}
+              shareBtn.style.display = canShareFile ? '' : 'none';
+            }
+          }, 'image/png');
+        }
+      }
+      function copyBillImage() {
+        if (!billImgBlob || !navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === 'undefined') {
+          showToast('此瀏覽器不支援直接複製圖片，請改點「下載圖片 PNG」');
+          return;
+        }
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': billImgBlob })]).then(function () {
+          showToast('已複製帳單圖片，到 LINE 對話框貼上即可');
+        }).catch(function () {
+          showToast('複製圖片失敗，請改點「下載圖片 PNG」');
+        });
+      }
+      function shareBillImage() {
+        if (!billImgBlob || !billLineTarget || !navigator.share) return;
+        var fname = '集運帳單_' + billLineTarget.groupName + '.png';
+        var file = new File([billImgBlob], fname, { type: 'image/png' });
+        navigator.share({ files: [file], title: '淘寶集運請款單｜' + billLineTarget.groupName }).catch(function () {});
+      }
+      function downloadBillImage() {
+        if (!billImgUrl || !billLineTarget) return;
+        var a = document.createElement('a');
+        a.href = billImgUrl;
+        a.download = '集運帳單_' + billLineTarget.groupName + '_' + billLineTarget.batchName.replace(/[\\/:*?"<>|]/g, '_') + '.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast('已下載帳單圖片 PNG');
+      }
+      function buildBillFlexMessage(s) {
+        var items = s.items || [];
+        var multiMember = (s.members || []).length > 1;
+        var maxItems = 25;
+        var shown = items.slice(0, maxItems);
+        var itemBoxes = shown.map(function (it, i) {
+          var title = (i + 1) + '. ' + (it.item || '（未填品項）') + ((multiMember && it.name) ? '〔' + it.name + '〕' : '');
+          var goods = round2(toNum(it.amount));
+          var wt = round2(toNum(it.weight));
+          var ship = round2(toNum(it.shipRmb));
+          var twd = Math.round(toNum(it.twd));
+          var sub = (it.orderNo ? ('單號 ' + it.orderNo + '｜') : '')
+            + (goods !== 0 ? ('代付¥' + goods + ' ') : '')
+            + (wt > 0 || ship > 0 ? (wt + 'kg/運費¥' + ship) : '');
+          return {
+            type: 'box',
+            layout: 'horizontal',
+            margin: 'sm',
+            spacing: 'sm',
+            contents: [
+              {
+                type: 'box',
+                layout: 'vertical',
+                flex: 3,
+                contents: [
+                  { type: 'text', text: title, size: 'sm', weight: 'bold', color: '#202124', wrap: true },
+                  { type: 'text', text: sub || '額外項目', size: 'xs', color: '#5f6368', wrap: true }
+                ]
+              },
+              {
+                type: 'text',
+                text: 'NT$' + twd,
+                size: 'sm',
+                weight: 'bold',
+                color: '#512da8',
+                align: 'end',
+                gravity: 'center',
+                flex: 1
+              }
+            ]
+          };
+        });
+        if (items.length > maxItems) {
+          itemBoxes.push({
+            type: 'text',
+            text: '…其餘 ' + (items.length - maxItems) + ' 件請查看系統「帳務結算」',
+            size: 'xs',
+            color: '#5f6368',
+            margin: 'sm'
+          });
+        }
+        var bodyContents = itemBoxes.concat([
+          { type: 'separator', margin: 'md' },
+          {
+            type: 'box',
+            layout: 'vertical',
+            margin: 'md',
+            spacing: 'xs',
+            contents: [
+              {
+                type: 'box', layout: 'horizontal',
+                contents: [
+                  { type: 'text', text: '親情卡代付', size: 'xs', color: '#5f6368' },
+                  { type: 'text', text: '¥' + round2(toNum(s.totalGoodsRmb)), size: 'xs', color: '#202124', align: 'end' }
+                ]
+              },
+              {
+                type: 'box', layout: 'horizontal',
+                contents: [
+                  { type: 'text', text: '海快運費（' + round2(toNum(s.totalWeight)) + 'kg × ' + s.shipRate + '）', size: 'xs', color: '#5f6368' },
+                  { type: 'text', text: '¥' + round2(toNum(s.totalShipRmb)), size: 'xs', color: '#202124', align: 'end' }
+                ]
+              },
+              {
+                type: 'box', layout: 'horizontal',
+                contents: [
+                  { type: 'text', text: '人民幣合計（匯率 ' + s.fxRate + '）', size: 'xs', color: '#5f6368' },
+                  { type: 'text', text: '¥' + round2(toNum(s.totalRmb)), size: 'xs', color: '#202124', align: 'end' }
+                ]
+              }
+            ]
+          }
+        ]);
+        var footerContents = [
+          {
+            type: 'box',
+            layout: 'horizontal',
+            contents: [
+              { type: 'text', text: '應付台幣', size: 'md', weight: 'bold', color: '#202124', gravity: 'center' },
+              { type: 'text', text: 'NT$ ' + Math.round(toNum(s.totalTwd)), size: 'xl', weight: 'bold', color: '#512da8', align: 'end' }
+            ]
+          }
+        ];
+        if (s.status === 'paid') {
+          footerContents.push({ type: 'text', text: '狀態：已轉帳 ✓', size: 'xs', color: '#1e8e3e', margin: 'xs', align: 'end' });
+        } else if (s.status === 'partial') {
+          footerContents.push({ type: 'text', text: '已收 NT$ ' + Math.round(toNum(s.paidAmount)) + '，尚欠 NT$ ' + Math.max(0, Math.round(toNum(s.totalTwd) - toNum(s.paidAmount))), size: 'xs', color: '#1a73e8', margin: 'xs', align: 'end' });
+        }
+        return {
+          type: 'flex',
+          altText: '【淘寶集運請款】' + s.groupName + ' 應付 NT$ ' + Math.round(toNum(s.totalTwd)),
+          contents: {
+            type: 'bubble',
+            size: 'mega',
+            header: {
+              type: 'box',
+              layout: 'vertical',
+              backgroundColor: '#673ab7',
+              paddingAll: '14px',
+              contents: [
+                { type: 'text', text: '📦 淘寶集運請款單', color: '#ffffff', weight: 'bold', size: 'md' },
+                { type: 'text', text: '對象：' + billTargetTitle(s) + '｜' + s.batchName, color: '#ede7f6', size: 'xs', margin: 'xs', wrap: true }
+              ]
+            },
+            body: {
+              type: 'box',
+              layout: 'vertical',
+              paddingAll: '14px',
+              contents: bodyContents
+            },
+            footer: {
+              type: 'box',
+              layout: 'vertical',
+              backgroundColor: '#f8f4fe',
+              paddingAll: '14px',
+              contents: footerContents
+            }
+          }
+        };
+      }
+      function loadLiffSdk() {
+        if (window.liff) return Promise.resolve(window.liff);
+        if (liffSdkPromise) return liffSdkPromise;
+        liffSdkPromise = new Promise(function (resolve, reject) {
+          var sc = document.createElement('script');
+          sc.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
+          sc.onload = function () {
+            if (window.liff) resolve(window.liff);
+            else reject(new Error('LIFF SDK 載入失敗'));
+          };
+          sc.onerror = function () { liffSdkPromise = null; reject(new Error('無法連線載入 LINE LIFF SDK')); };
+          document.head.appendChild(sc);
+        });
+        return liffSdkPromise;
+      }
+      function sendBillFlex(s) {
+        if (!s) return;
+        if (!lineLiffId) {
+          showToast('請先設定 LINE LIFF ID');
+          openLiffConfigModal();
+          return;
+        }
+        var btn = $('btnBillFlexSend');
+        if (btn) btn.disabled = true;
+        loadLiffSdk().then(function (liffObj) {
+          var initP = (liffInitedId === lineLiffId)
+            ? Promise.resolve()
+            : liffObj.init({ liffId: lineLiffId }).then(function () { liffInitedId = lineLiffId; });
+          return initP.then(function () {
+            if (!liffObj.isLoggedIn()) {
+              liffObj.login({ redirectUri: location.href });
+              return;
+            }
+            if (!liffObj.isApiAvailable('shareTargetPicker')) {
+              throw new Error('此 LIFF App 尚未開啟 Share Target Picker 權限');
+            }
+            return liffObj.shareTargetPicker([buildBillFlexMessage(s)]).then(function (res) {
+              if (res) showToast('已傳送 LINE Flex 請款卡片');
+            });
+          });
+        }).catch(function (e) {
+          showToast('LINE Flex 傳送失敗：' + (e && e.message ? e.message : e));
+        }).then(function () {
+          if (btn) btn.disabled = false;
+        });
+      }
+      function openLiffConfigModal() {
+        $('liffIdInput').value = lineLiffId || '';
+        $('liffConfigError').textContent = '';
+        $('liffConfigOverlay').style.display = 'flex';
+        $('liffIdInput').focus();
+      }
+      function saveLiffConfig(e) {
+        e.preventDefault();
+        var val = $('liffIdInput').value.trim();
+        if (val && !/^\d+-[A-Za-z0-9_-]+$/.test(val)) {
+          $('liffConfigError').textContent = 'LIFF ID 格式通常為「數字-英數」，例如 2001234567-xYzAbCdE';
+          return;
+        }
+        lineLiffId = val;
+        liffInitedId = '';
+        persist(sb.from('settings').upsert({ key: 'line_liff_id', value: val }, { onConflict: 'key' }), '同步失敗：LIFF ID');
+        $('liffConfigOverlay').style.display = 'none';
+        cacheSave();
+        showToast(val ? 'LINE LIFF ID 已儲存' : '已清除 LINE LIFF ID');
+      }
       function renderBillLineModal() {
         if (!billLineTarget) return;
-        var txt = buildBillLineText(billLineTarget, billLineMode);
-        $('billLineText').textContent = txt;
         $('btnBillModeDetail').classList.toggle('active', billLineMode === 'detail');
         $('btnBillModeSimple').classList.toggle('active', billLineMode === 'simple');
-        $('btnBillLineShare').href = 'https://line.me/R/msg/text/?' + encodeURIComponent(txt);
+        $('btnBillModeImage').classList.toggle('active', billLineMode === 'image');
+        var isImg = billLineMode === 'image';
+        $('billTextSection').style.display = isImg ? 'none' : '';
+        $('billImageSection').style.display = isImg ? '' : 'none';
+        if (isImg) {
+          updateBillImagePreview(billLineTarget);
+        } else {
+          var txt = buildBillLineText(billLineTarget, billLineMode);
+          $('billLineText').textContent = txt;
+          $('btnBillLineShare').href = 'https://line.me/R/msg/text/?' + encodeURIComponent(txt);
+        }
       }
       function openBillLineModal(s) {
         billLineTarget = s;
@@ -4276,9 +4778,16 @@
         if ($('manualBillForm')) $('manualBillForm').addEventListener('submit', saveManualBill);
         if ($('btnGroupConfig')) $('btnGroupConfig').addEventListener('click', openGroupConfigModal);
         if ($('btnGroupSave')) $('btnGroupSave').addEventListener('click', saveGroupConfig);
+        if ($('btnLiffConfig')) $('btnLiffConfig').addEventListener('click', openLiffConfigModal);
+        if ($('liffConfigForm')) $('liffConfigForm').addEventListener('submit', saveLiffConfig);
         if ($('btnBillModeDetail')) $('btnBillModeDetail').addEventListener('click', function () { billLineMode = 'detail'; renderBillLineModal(); });
         if ($('btnBillModeSimple')) $('btnBillModeSimple').addEventListener('click', function () { billLineMode = 'simple'; renderBillLineModal(); });
+        if ($('btnBillModeImage')) $('btnBillModeImage').addEventListener('click', function () { billLineMode = 'image'; renderBillLineModal(); });
         if ($('btnBillLineCopy')) $('btnBillLineCopy').addEventListener('click', function () { copyLineText($('billLineText').textContent || ''); });
+        if ($('btnBillFlexSend')) $('btnBillFlexSend').addEventListener('click', function () { sendBillFlex(billLineTarget); });
+        if ($('btnBillImgCopy')) $('btnBillImgCopy').addEventListener('click', copyBillImage);
+        if ($('btnBillImgShare')) $('btnBillImgShare').addEventListener('click', shareBillImage);
+        if ($('btnBillImgDown')) $('btnBillImgDown').addEventListener('click', downloadBillImage);
         document.querySelectorAll('#billingStatusFilters [data-bstatus]').forEach(function (b) {
           b.addEventListener('click', function () {
             billingStatusFilter = b.dataset.bstatus;
@@ -4345,7 +4854,7 @@
         document.addEventListener('keydown', function (e) {
           if (e.key !== 'Escape') return;
           if ($('imgLightbox').style.display !== 'none') { closeLightbox(); return; }
-          var ids = ['extraItemOverlay', 'paymentOverlay', 'billLineOverlay', 'groupConfigOverlay', 'manualBillOverlay', 'settleOverlay', 'pwOverlay', 'editOverlay', 'claimOverlay', 'noticeOverlay', 'lineOverlay'];
+          var ids = ['liffConfigOverlay', 'extraItemOverlay', 'paymentOverlay', 'billLineOverlay', 'groupConfigOverlay', 'manualBillOverlay', 'settleOverlay', 'pwOverlay', 'editOverlay', 'claimOverlay', 'noticeOverlay', 'lineOverlay'];
           for (var i = 0; i < ids.length; i++) {
             var el = $(ids[i]);
             if (el && el.style.display !== 'none') {
@@ -4424,6 +4933,7 @@
         if (c && c.billingGroups && typeof c.billingGroups === 'object') billingGroups = c.billingGroups;
         if (c && c.shipRate > 0) lineShipRate = c.shipRate;
         if (c && c.fxRate > 0) lineFxRate = c.fxRate;
+        if (c && typeof c.lineLiffId === 'string') lineLiffId = c.lineLiffId;
         if (c && typeof c.notice === 'string') noticeText = c.notice;
         renderAll();
         renderUserBar();
