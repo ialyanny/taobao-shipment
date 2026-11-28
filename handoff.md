@@ -31,9 +31,16 @@
 
 - Node 語法檢查與 Playwright 模擬 Supabase 端到端測試（含未執行 SQL 前的降級情境、管理員／家人權限隔離、群組合併結算、追加項目、標記已轉帳、手機 390px 檢查）
 
+- **淘寶截圖 AI 辨識＋智慧貼上＋電腦版 Chrome 擴充（2026-11-28）**：
+  - 新增 `supabase-migration-vision-import.sql`（`app_secrets` 私密金鑰表，無公開 policy，僅透過 RPC 存取）
+  - 開放全體登入家人在「登錄包裹」使用多張淘寶截圖 AI 辨識（Groq / Gemini）、智慧文字貼上，並經「匯入確認表」核對單號／品項／親情卡（含一鍵設為自付 0 與 19 碼訂單編號防呆警告）
+  - 後台管理新增「AI 截圖辨識設定」卡片（管理員更新／清除金鑰與模型）
+  - 新增 `chrome-extension/` 免上架電腦版擴充套件資料夾，抓取淘寶已發貨訂單後導回系統確認表
+  - `sw.js` 升至 `v15`
+
 ## 🚦 上線順序（重要）
 
-1. 先到 Supabase Dashboard → SQL Editor 執行 `supabase-migration-settlements.sql`
+1. 先到 Supabase Dashboard → SQL Editor 執行 `supabase-migration-settlements.sql`（已完成）與 `supabase-migration-vision-import.sql`（含寫入私密金鑰）
 2. 確認無誤後再 commit / push `master` 並同步 `gh-pages`（`index.html`、`sw.js`）
    - 若先推前端再跑 SQL：系統仍可正常運作（已做降級保護），但「帳務結算」會提示先執行 SQL 才能儲存帳單
 

@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "淘寶集運小幫手（快速帶入單號與品項）",
+  "version": "1.0.0",
+  "description": "在電腦版淘寶訂單頁面一鍵抓取已發貨包裹的物流單號、品項與金額，自動帶入家庭淘寶集運管理系統。",
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": ["https://*.taobao.com/*", "https://h5api.m.taobao.com/*"],
+  "icons": {
+    "128": "icon.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "抓取淘寶訂單到集運系統"
+  }
+}

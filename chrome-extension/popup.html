@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: "Microsoft JhengHei", sans-serif; width: 280px; margin: 0; padding: 14px; color: #202124; }
+    h3 { margin: 0 0 8px; font-size: 15px; color: #512da8; }
+    p { font-size: 12px; color: #5f6368; line-height: 1.6; margin: 0 0 12px; }
+    button { width: 100%; border: none; border-radius: 6px; padding: 10px 12px; font-size: 14px; font-weight: 600; cursor: pointer; margin-bottom: 8px; }
+    .btn-primary { background: #673ab7; color: #fff; }
+    .btn-primary:hover { background: #512da8; }
+    .btn-sub { background: #f3f0f8; color: #512da8; border: 1px solid #d7c9f2; }
+    #msg { font-size: 12px; color: #d93025; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <h3>淘寶集運小幫手</h3>
+  <p>先在瀏覽器登入淘寶，再打開淘寶「我的訂單」頁，點下方按鈕即可抓取已發貨包裹的物流單號與品項。</p>
+  <button type="button" class="btn-primary" id="btnGrab">抓取本頁淘寶訂單</button>
+  <button type="button" class="btn-sub" id="btnOpenTb">打開淘寶訂單列表頁</button>
+  <div id="msg"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

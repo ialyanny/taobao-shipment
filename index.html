@@ -456,9 +456,35 @@
       padding: 10px 14px; font-size: 13px; line-height: 1.75; margin-bottom: 14px; color: var(--text);
     }
     .liff-steps ol { margin: 4px 0 0 18px; }
+    .upload-btn-label {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--primary); color: #fff; border-radius: 6px;
+      padding: 10px 18px; font-size: 15px; font-weight: 500; cursor: pointer;
+    }
+    .upload-btn-label:hover { background: var(--primary-dark); }
+    .upload-btn-label.disabled { opacity: .55; pointer-events: none; }
+    .ai-progress { font-size: 13px; color: var(--primary-dark); margin-top: 8px; font-weight: 600; min-height: 18px; }
+    .import-toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      padding: 10px 12px; background: #f8f4fe; border: 1px solid #d7c9f2; border-radius: 8px; margin-bottom: 10px;
+    }
+    .import-list { max-height: 48vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .import-row {
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: #fff;
+    }
+    .import-row.is-dup { background: #f8f9fa; opacity: .75; }
+    .import-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .import-row-chk { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; cursor: pointer; }
+    .import-row-grid { display: grid; grid-template-columns: 1.2fr 1.2fr 0.9fr; gap: 8px; align-items: center; }
+    .import-row-grid input { padding: 8px 10px; font-size: 14px; }
+    .import-row-amt { display: flex; gap: 4px; align-items: center; }
+    .import-row-amt input { min-width: 0; }
+    .import-tag-dup { font-size: 12px; color: var(--error); font-weight: 600; }
+    .import-tag-warn { font-size: 12px; color: var(--orange); font-weight: 600; margin-top: 6px; }
     @media (max-width: 640px) {
       .billing-total-box { text-align: left; }
       .billing-twd { font-size: 18px; }
+      .import-row-grid { grid-template-columns: 1fr; }
     }
 
     .toast {
@@ -847,6 +873,32 @@
     </div>
   </div>
 
+  <div class="login-mask" id="batchImportOverlay" style="display:none">
+    <div class="login-card wide">
+      <button type="button" class="line-x" data-close="batchImportOverlay">×</button>
+      <h2 id="biTitle">確認匯入包裹</h2>
+      <p id="biHint">請核對以下辨識結果：確認「物流單號」、「品項」與「親情卡金額」，沒有問題再按「確認匯入選取包裹」。</p>
+      <div class="import-toolbar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:14px;font-weight:600;">歸屬人員：</span>
+          <select id="biOwnerSelect" style="width:auto;padding:6px 10px;font-size:14px;"></select>
+          <span id="biOwnerText" style="font-weight:700;color:var(--primary-dark);display:none;"></span>
+        </div>
+        <div class="btn-row" style="gap:6px;">
+          <button type="button" class="btn-sm" id="btnBiZeroAll">全部設為自付（填 0）</button>
+          <button type="button" class="btn-sm" id="btnBiRestoreAmt">還原淘寶金額（親情卡）</button>
+        </div>
+      </div>
+      <div class="import-list" id="biList"></div>
+      <div class="btn-row" style="margin-top:14px;align-items:center;">
+        <button type="button" class="btn-green" id="btnBiConfirm">確認匯入選取包裹</button>
+        <button type="button" class="btn-clear" data-close="batchImportOverlay">取消</button>
+        <span id="biSummary" style="font-size:13px;color:var(--muted);"></span>
+      </div>
+      <div class="error" id="biError"></div>
+    </div>
+  </div>
+
   <div id="app">
     <div class="container">
       <header>
@@ -897,12 +949,23 @@
             </div>
           </form>
           <div id="bulkImportBox" style="margin-top:18px;padding-top:16px;border-top:1px dashed var(--border);">
-            <div style="font-size:15px;font-weight:600;margin-bottom:6px;">手機快速導入：貼上物流單號</div>
-            <p class="hint" style="margin:0 0 8px;">在淘寶 App 訂單頁複製物流單號，多筆時<b>每行一個</b>，貼到下方按「建立包裹」。單號會掛在你的名下，已存在的會自動跳過，品項與金額之後再補。</p>
-            <textarea id="bulkOrderNos" rows="3" placeholder="一行一個物流單號&#10;YT7634938001060&#10;773433868685447" style="width:100%;box-sizing:border-box;resize:vertical;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:15px;"></textarea>
-            <div class="btn-row" style="margin-top:8px;">
-              <button type="button" class="btn-green" id="btnBulkAdd">建立包裹</button>
-              <button type="button" class="btn-clear" id="btnBulkClear">清除</button>
+            <div style="font-size:16px;font-weight:700;margin-bottom:6px;">⚡ 快速批次帶入（截圖 AI 辨識 ／ 智慧貼上）</div>
+            <p class="hint" style="margin:0 0 10px;">在淘寶 App 點進包裹的<b>「查看物流」</b>截圖（含快遞單號與商品名稱），可一次選多張讓 AI 自動辨識帶入單號、品項與金額！</p>
+            <div class="btn-row" style="align-items:center;margin-bottom:10px;">
+              <label class="upload-btn-label" id="lblPickScreenshots">
+                📷 選取淘寶截圖自動辨識
+                <input type="file" id="screenshotInput" accept="image/*" multiple style="display:none;">
+              </label>
+              <span style="font-size:13px;color:var(--muted);">支援 iPhone／Android 多張截圖同時上傳</span>
+            </div>
+            <div class="ai-progress" id="screenshotProgress"></div>
+            <div style="margin-top:10px;">
+              <div style="font-size:14px;font-weight:600;margin-bottom:4px;">或直接貼上單號／物流複製文字：</div>
+              <textarea id="bulkOrderNos" rows="3" placeholder="可貼上多行快遞單號，或從淘寶複製整段物流文字&#10;YT7634938001060&#10;773433868685447" style="width:100%;box-sizing:border-box;resize:vertical;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:15px;"></textarea>
+              <div class="btn-row" style="margin-top:8px;">
+                <button type="button" class="btn-green" id="btnBulkAdd">解析貼上內容</button>
+                <button type="button" class="btn-clear" id="btnBulkClear">清除</button>
+              </div>
             </div>
             <div class="error" id="bulkError"></div>
           </div>
@@ -1028,6 +1091,26 @@
           </form>
           <div class="error" id="staffError" style="margin:-8px 0 10px;"></div>
           <div class="staff-list" id="staffList"><div class="empty">載入中…</div></div>
+        </div>
+        <div class="card">
+          <h2 style="font-size:20px;margin-bottom:8px;">AI 截圖辨識設定</h2>
+          <p class="hint">讓全體家人能直接上傳淘寶 App 截圖自動帶入物流單號與品項。金鑰只存在受保護的資料庫私密表（<code>app_secrets</code>），不公開於網頁原始碼中。支援 <b>Groq API Key</b>（<code>gsk_...</code>）或 <b>Google Gemini API Key</b>（<code>AIza...</code>）。</p>
+          <div id="visionStatusText" style="font-size:14px;font-weight:600;margin-bottom:10px;color:var(--primary-dark);">檢查中…</div>
+          <form id="visionConfigForm" autocomplete="off">
+            <div class="field" style="margin-bottom:12px;">
+              <label for="visionApiKeyInput">更換／設定 API Key（不修改請勿送出空白）</label>
+              <input type="password" id="visionApiKeyInput" placeholder="貼上 gsk_... 或 AIza...">
+            </div>
+            <div class="field" style="margin-bottom:12px;">
+              <label for="visionModelInput">指定模型名稱（選填，留空則自動選用預設模型）</label>
+              <input type="text" id="visionModelInput" placeholder="留空自動選用（Groq 預設 qwen/qwen3.8-27b、Gemini 預設 gemini-2.5-flash）">
+            </div>
+            <div class="btn-row">
+              <button type="submit" class="btn-submit" id="btnVisionSave">儲存 AI 設定</button>
+              <button type="button" class="btn-clear btn-danger" id="btnVisionClear">清除金鑰</button>
+            </div>
+            <div class="error" id="visionConfigError"></div>
+          </form>
         </div>
       </section>
 
@@ -1634,6 +1717,10 @@
         switchTab(currentTab);
         startApp();
         showToast((admin ? '管理員模式，' : '') + '目前使用者：' + name);
+        if (pendingTbImport && pendingTbImport.length) {
+          var list = pendingTbImport; pendingTbImport = null;
+          setTimeout(function () { openBatchImportModal(list, 'chrome'); }, 250);
+        }
       }
       // 背景確認登入憑證仍有效，並同步最新的管理員權限
       function verifySession() {
@@ -1826,7 +1913,7 @@
       function closeAllOverlays() {
         ['editOverlay', 'claimOverlay', 'noticeOverlay', 'lineOverlay', 'pwOverlay',
          'settleOverlay', 'paymentOverlay', 'extraItemOverlay', 'manualBillOverlay',
-         'groupConfigOverlay', 'billLineOverlay', 'liffConfigOverlay'].forEach(function (id) {
+         'groupConfigOverlay', 'billLineOverlay', 'liffConfigOverlay', 'batchImportOverlay'].forEach(function (id) {
           var el = $(id); if (el) el.style.display = 'none';
         });
       }
@@ -1841,7 +1928,7 @@
         $('btnCreateBatch').style.display = isAdmin() ? '' : 'none';
         $('selectedSummary').style.display = isAdmin() ? '' : 'none';
         $('batchHint').style.display = isAdmin() ? '' : 'none';
-        if ($('bulkImportBox')) $('bulkImportBox').style.display = isAdmin() ? '' : 'none';
+        if ($('bulkImportBox')) $('bulkImportBox').style.display = currentUser ? '' : 'none';
         if ($('billingAdminTools')) $('billingAdminTools').style.display = isAdmin() ? '' : 'none';
       }
 
@@ -1911,7 +1998,7 @@
           b.classList.toggle('active', b.dataset.tab === tab);
         });
         renderAll();
-        if (tab === 'admin') loadStaffAdmin();
+        if (tab === 'admin') { loadStaffAdmin(); loadVisionAdmin(); }
         try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
       }
 
@@ -4590,50 +4677,465 @@
         renderPending();
       }
 
-      function bulkAddFromPaste() {
-        if (!isAdmin()) {
-          showToast('僅管理者可使用批量導入');
+      // ── AI 截圖辨識、智慧貼上與批次匯入確認表 ─────────────────────
+      var pendingTbImport = null;
+      var batchImportRows = [];
+      var GROQ_VISION_DEFAULT = 'qwen/qwen3.8-27b';
+      var GEMINI_VISION_DEFAULT = 'gemini-2.5-flash';
+      var VISION_PROMPT = [
+        '你是淘寶集運包裹辨識助手。請從圖片中找出所有包裹，只輸出純 JSON 陣列，不要任何其他文字。',
+        '每個物件欄位：',
+        '- "orderNo": 快遞／物流單號（例如 YT7655860339506、SF1234567890123、773452086874742、JT3184419446706、9823680989888）。注意：不要輸出 18～20 碼「訂單編號 / 交易號」，只取物流／運單號。',
+        '- "item": 商品名稱，請轉成台灣繁體中文並精簡濃縮為 2～8 個字（例如「手機殼」「車用頭枕」「連帽外套」「化妝包」）。若圖中看不出商品名稱請填 ""。',
+        '- "amount": 實付人民幣金額數字（例如 35.8，若圖中沒有金額請填 0）。',
+        '若某張圖完全沒有物流單號（例如僅訂單列表），請盡量從商品名與金額辨識，orderNo 填 ""，或忽略無關文字。',
+        '範例輸出：[{"orderNo":"YT7655860339506","item":"打火機","amount":5.37}]'
+      ].join('\n');
+
+      function loadVisionAdmin() {
+        var el = $('visionStatusText');
+        if (!el || !isAdmin() || !currentUser || !currentUser.token) return;
+        el.textContent = '檢查中…';
+        rpc('app_vision_status', { p_token: currentUser.token }).then(function (res) {
+          if (!res) return;
+          if (res.configured) {
+            el.style.color = 'var(--green)';
+            el.textContent = '已設定（' + (res.provider || 'AI') + '：' + (res.masked || '****') + (res.model ? '｜模型：' + res.model : '') + '）';
+          } else {
+            el.style.color = 'var(--orange)';
+            el.textContent = '尚未設定 API Key（請貼上 Groq 或 Gemini 金鑰後儲存）';
+          }
+          if ($('visionModelInput') && res.model != null && document.activeElement !== $('visionModelInput')) {
+            $('visionModelInput').value = res.model || '';
+          }
+        }).catch(function (e) {
+          el.style.color = 'var(--muted)';
+          el.textContent = '尚未安裝 AI 金鑰設定表（請先在 Supabase 執行 supabase-migration-vision-import.sql）';
+        });
+      }
+      function saveVisionConfig(e) {
+        e.preventDefault();
+        if (!isAdmin()) return;
+        var err = $('visionConfigError');
+        err.textContent = '';
+        var keyVal = $('visionApiKeyInput').value.trim();
+        var modelVal = $('visionModelInput').value.trim();
+        if (!keyVal) { err.textContent = '請貼上 API Key（若要清除請點「清除金鑰」）'; return; }
+        $('btnVisionSave').disabled = true;
+        rpc('app_set_vision_config', { p_token: currentUser.token, p_api_key: keyVal, p_model: modelVal }).then(function () {
+          $('visionApiKeyInput').value = '';
+          showToast('AI 截圖辨識設定已儲存');
+          loadVisionAdmin();
+        }).catch(function (e2) {
+          if (isSessionError(e2)) { handleRpcError(e2); return; }
+          err.textContent = e2.message || '儲存失敗';
+        }).then(function () { $('btnVisionSave').disabled = false; });
+      }
+      function clearVisionConfig() {
+        if (!isAdmin() || !confirm('確定清除 AI 截圖辨識金鑰？清除後家人將無法使用截圖辨識功能。')) return;
+        rpc('app_set_vision_config', { p_token: currentUser.token, p_api_key: '', p_model: '' }).then(function () {
+          $('visionApiKeyInput').value = '';
+          $('visionModelInput').value = '';
+          showToast('已清除 AI 金鑰');
+          loadVisionAdmin();
+        }).catch(function (e) { handleRpcError(e, '清除失敗'); });
+      }
+
+      function compressImageForVision(file) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onerror = function () { reject(new Error('讀取圖片失敗')); };
+          reader.onload = function () {
+            var img = new Image();
+            img.onerror = function () { reject(new Error('無法解析圖片格式：' + (file.name || ''))); };
+            img.onload = function () {
+              var w = img.naturalWidth || img.width;
+              var h = img.naturalHeight || img.height;
+              var maxSide = 1280;
+              var scale = Math.min(1, maxSide / Math.max(w, h));
+              var dw = Math.max(64, Math.round(w * scale));
+              var dh = Math.max(64, Math.round(h * scale));
+              var canvas = document.createElement('canvas');
+              canvas.width = dw;
+              canvas.height = dh;
+              var ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, dw, dh);
+              ctx.drawImage(img, 0, 0, dw, dh);
+              var dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+              resolve(dataUrl);
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      function parseVisionJson(rawText) {
+        var s = String(rawText || '')
+          .replace(/<think>[\s\S]*?<\/think>/gi, '')
+          .replace(/```(?:json)?/gi, '')
+          .replace(/```/g, '')
+          .trim();
+        var arrStart = s.indexOf('[');
+        var arrEnd = s.lastIndexOf(']');
+        if (arrStart >= 0 && arrEnd > arrStart) {
+          s = s.slice(arrStart, arrEnd + 1);
+        }
+        var parsed = JSON.parse(s);
+        if (parsed && !Array.isArray(parsed) && Array.isArray(parsed.packages)) parsed = parsed.packages;
+        if (!Array.isArray(parsed)) return [];
+        return parsed.map(function (x) {
+          var no = String((x && (x.orderNo || x.waybillNo || x.trackingNo)) || '').replace(/\s+/g, '');
+          var it = String((x && (x.item || x.itemName || x.name)) || '').trim();
+          var amt = x && x.amount != null ? toNum(x.amount) : 0;
+          return { orderNo: no, item: it, amount: amt > 0 ? amt : 0 };
+        });
+      }
+      function pickGroqVisionModel(apiKey, preferred) {
+        if (preferred) return Promise.resolve(preferred);
+        return fetch('https://api.groq.com/openai/v1/models', {
+          headers: { 'Authorization': 'Bearer ' + apiKey }
+        }).then(function (r) {
+          if (!r.ok) return GROQ_VISION_DEFAULT;
+          return r.json().then(function (d) {
+            var ids = (d && d.data || []).map(function (m) { return m.id; });
+            if (ids.indexOf(GROQ_VISION_DEFAULT) >= 0) return GROQ_VISION_DEFAULT;
+            var hit = ids.find(function (id) { return /^qwen\/qwen|vision|scout|maverick/i.test(id); });
+            return hit || GROQ_VISION_DEFAULT;
+          });
+        }).catch(function () { return GROQ_VISION_DEFAULT; });
+      }
+      function callGroqVision(apiKey, model, dataUrls) {
+        var content = [{ type: 'text', text: VISION_PROMPT }];
+        dataUrls.forEach(function (u) {
+          content.push({ type: 'image_url', image_url: { url: u } });
+        });
+        return fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: model,
+            messages: [{ role: 'user', content: content }],
+            temperature: 0.1,
+            max_completion_tokens: 1500
+          })
+        }).then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error('Groq API ' + r.status + '：' + t.slice(0, 120)); });
+          return r.json();
+        }).then(function (j) {
+          var txt = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+          return parseVisionJson(txt);
+        });
+      }
+      function callGeminiVision(apiKey, model, dataUrls) {
+        var mdl = model || GEMINI_VISION_DEFAULT;
+        var parts = [{ text: VISION_PROMPT }];
+        dataUrls.forEach(function (u) {
+          var m = u.match(/^data:([^;]+);base64,(.+)$/);
+          if (m) parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
+        });
+        var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl) + ':generateContent?key=' + encodeURIComponent(apiKey);
+        return fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: parts }],
+            generationConfig: { temperature: 0.1 }
+          })
+        }).then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error('Gemini API ' + r.status + '：' + t.slice(0, 120)); });
+          return r.json();
+        }).then(function (j) {
+          var cand = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
+          var txt = (cand || []).map(function (p) { return p.text || ''; }).join('\n');
+          return parseVisionJson(txt);
+        });
+      }
+      function mergeImportedItems(items) {
+        var byOrder = {};
+        var out = [];
+        (items || []).forEach(function (x) {
+          var no = String(x.orderNo || '').trim();
+          var it = String(x.item || '').trim();
+          var amt = toNum(x.amount);
+          if (!no && !it) return;
+          if (no && byOrder[no]) {
+            if (!byOrder[no].item && it) byOrder[no].item = it;
+            if (!(byOrder[no].amount > 0) && amt > 0) byOrder[no].amount = amt;
+          } else {
+            var row = { orderNo: no, item: it, amount: amt > 0 ? amt : 0 };
+            if (no) byOrder[no] = row;
+            out.push(row);
+          }
+        });
+        return out;
+      }
+      function recognizeScreenshots(fileList) {
+        var files = Array.prototype.slice.call(fileList || []);
+        if (!files.length) return;
+        if (!currentUser || !currentUser.token) { showToast('請先登入'); return; }
+        var prog = $('screenshotProgress');
+        var err = $('bulkError');
+        var lbl = $('lblPickScreenshots');
+        if (err) err.textContent = '';
+        if (lbl) lbl.classList.add('disabled');
+        if (prog) prog.textContent = '正在讀取 AI 設定與壓縮截圖（共 ' + files.length + ' 張）…';
+
+        var cfgPromise = rpc('app_get_vision_config', { p_token: currentUser.token });
+        var imgPromise = Promise.all(files.map(compressImageForVision));
+        Promise.all([cfgPromise, imgPromise]).then(function (res) {
+          var cfg = res[0] || {};
+          var imgs = res[1] || [];
+          var apiKey = String(cfg.api_key || '').trim();
+          var modelPref = String(cfg.model || '').trim();
+          var isGemini = /^AIza/.test(apiKey);
+          var modelP = isGemini ? Promise.resolve(modelPref || GEMINI_VISION_DEFAULT) : pickGroqVisionModel(apiKey, modelPref);
+          return modelP.then(function (mdl) {
+            var chunks = [];
+            for (var i = 0; i < imgs.length; i += 4) chunks.push(imgs.slice(i, i + 4));
+            var all = [], cIdx = 0;
+            function runChunk() {
+              if (cIdx >= chunks.length) return Promise.resolve(all);
+              var cur = chunks[cIdx++];
+              if (prog) prog.textContent = 'AI 正在辨識截圖中（第 ' + cIdx + '/' + chunks.length + ' 批）…';
+              var p = isGemini ? callGeminiVision(apiKey, mdl, cur) : callGroqVision(apiKey, mdl, cur);
+              return p.then(function (items) {
+                all = all.concat(items || []);
+                return runChunk();
+              });
+            }
+            return runChunk();
+          });
+        }).then(function (allItems) {
+          if (prog) prog.textContent = '';
+          var merged = mergeImportedItems(allItems);
+          if (!merged.length) {
+            if (err) err.textContent = 'AI 沒有辨識到快遞單號或商品，請確認截圖有顯示物流單號（如 YT...、773...）。';
+            return;
+          }
+          openBatchImportModal(merged, 'ai');
+        }).catch(function (e) {
+          if (prog) prog.textContent = '';
+          if (isSessionError(e)) { handleRpcError(e); return; }
+          if (err) err.textContent = '截圖辨識失敗：' + (e && e.message ? e.message : e);
+        }).then(function () {
+          if (lbl) lbl.classList.remove('disabled');
+        });
+      }
+      function parseSmartTextLines(raw) {
+        var lines = String(raw || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+        var items = [];
+        lines.forEach(function (line) {
+          // 擷取快遞單號（英文前綴+8~22碼 或 12~20碼純數字）
+          var nos = line.match(/\b(?:[A-Za-z]{2,4}\d{8,20}|\d{12,20})\b/g) || [];
+          var amtMatch = line.match(/[¥￥]\s*(\d+(?:\.\d+)?)/);
+          var amt = amtMatch ? toNum(amtMatch[1]) : 0;
+          var cleanItem = line
+            .replace(/\b(?:[A-Za-z]{2,4}\d{8,20}|\d{12,20})\b/g, ' ')
+            .replace(/[¥￥]\s*\d+(?:\.\d+)?/g, ' ')
+            .replace(/(?:運單號|物流單號|快遞單號|單號|運單|单号|物流单号|快递单号|實付|实付)[:：]?/g, ' ')
+            .replace(/\s+/g, ' ').trim();
+          if (nos.length) {
+            nos.forEach(function (no) {
+              items.push({ orderNo: no, item: cleanItem, amount: amt });
+            });
+          } else if (/^[A-Za-z0-9\-]{8,25}$/.test(line)) {
+            items.push({ orderNo: line, item: '', amount: 0 });
+          }
+        });
+        return mergeImportedItems(items);
+      }
+      function openBatchImportModal(rawList, source) {
+        if (!currentUser) { showToast('請先登入'); return; }
+        var existingMap = {};
+        records.forEach(function (r) { if (r.orderNo) existingMap[String(r.orderNo)] = r; });
+        var seenInBatch = {};
+        batchImportRows = (rawList || []).map(function (p, idx) {
+          var no = String(p.orderNo || p.waybillNo || '').trim();
+          var it = String(p.item || p.itemName || '').trim();
+          var amt = p.amount != null ? toNum(p.amount) : (p.itemPrice != null ? toNum(p.itemPrice) : 0);
+          var dupRec = no ? existingMap[no] : null;
+          var isDup = !!dupRec || (no && !!seenInBatch[no]);
+          if (no) seenInBatch[no] = true;
+          return {
+            id: idx + '_' + Math.random().toString(36).slice(2, 6),
+            checked: !isDup && !!no,
+            orderNo: no,
+            item: it,
+            amount: amt > 0 ? String(round2(amt)) : '0',
+            origAmount: amt > 0 ? String(round2(amt)) : '0',
+            dupText: dupRec ? (dupRec.name ? ('已存在（' + dupRec.name + '）') : '已在待認領清單') : (isDup ? '本批重複' : ''),
+            isDup: isDup
+          };
+        });
+        var titleMap = {
+          ai: '📷 AI 截圖辨識結果確認',
+          text: '📋 解析貼上結果確認',
+          chrome: '🧩 淘寶擴充導入確認'
+        };
+        $('biTitle').textContent = titleMap[source] || '確認匯入包裹';
+        var sel = $('biOwnerSelect');
+        var txt = $('biOwnerText');
+        if (isAdmin()) {
+          var names = staffNames();
+          if (myName() && names.indexOf(myName()) === -1) names.push(myName());
+          sel.innerHTML = names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+          sel.value = formName || myName() || names[0] || '';
+          sel.style.display = '';
+          txt.style.display = 'none';
+        } else {
+          sel.style.display = 'none';
+          txt.textContent = myName();
+          txt.style.display = '';
+        }
+        $('biError').textContent = '';
+        renderBatchImportRows();
+        $('batchImportOverlay').style.display = 'flex';
+      }
+      function renderBatchImportRows() {
+        var list = $('biList');
+        if (!list) return;
+        if (!batchImportRows.length) {
+          list.innerHTML = '<div class="empty">沒有可匯入的項目</div>';
+          $('biSummary').textContent = '';
           return;
         }
+        list.innerHTML = '';
+        batchImportRows.forEach(function (row, idx) {
+          var card = document.createElement('div');
+          card.className = 'import-row' + (row.isDup ? ' is-dup' : '');
+          var isLongNumeric = /^\d{18,22}$/.test(String(row.orderNo || '').trim());
+          card.innerHTML = '<div class="import-row-head">'
+            + '<label class="import-row-chk"><input type="checkbox" data-bichk="' + idx + '"' + (row.checked ? ' checked' : '') + '> 第 ' + (idx + 1) + ' 筆</label>'
+            + (row.dupText ? '<span class="import-tag-dup">' + esc(row.dupText) + '</span>' : '')
+            + '<button type="button" class="btn-sm btn-danger" data-bidel="' + idx + '">移除</button>'
+            + '</div>'
+            + '<div class="import-row-grid">'
+            + '<input type="text" data-bifield="orderNo" data-idx="' + idx + '" value="' + esc(row.orderNo) + '" placeholder="物流單號（必填）">'
+            + '<input type="text" data-bifield="item" data-idx="' + idx + '" value="' + esc(row.item) + '" placeholder="品項（建議 2~8 字）">'
+            + '<div class="import-row-amt"><input type="text" data-bifield="amount" data-idx="' + idx + '" value="' + esc(row.amount) + '" placeholder="金額">'
+            + '<button type="button" class="btn-sm" data-bizero="' + idx + '" title="設為自付 0">0</button></div>'
+            + '</div>'
+            + (isLongNumeric ? '<div class="import-tag-warn">⚠️ 此碼為 18～22 碼純數字，疑似淘寶訂單編號，請確認是否為快遞單號</div>' : '');
+          list.appendChild(card);
+        });
+        list.querySelectorAll('[data-bichk]').forEach(function (cb) {
+          cb.addEventListener('change', function () {
+            batchImportRows[+cb.dataset.bichk].checked = cb.checked;
+            updateBatchImportSummary();
+          });
+        });
+        list.querySelectorAll('[data-bifield]').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            var idx = +inp.dataset.idx;
+            var f = inp.dataset.bifield;
+            batchImportRows[idx][f] = inp.value;
+            if (f === 'orderNo' && inp.value.trim() && !batchImportRows[idx].isDup) {
+              batchImportRows[idx].checked = true;
+            }
+          });
+        });
+        list.querySelectorAll('[data-bizero]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            batchImportRows[+b.dataset.bizero].amount = '0';
+            renderBatchImportRows();
+          });
+        });
+        list.querySelectorAll('[data-bidel]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            batchImportRows.splice(+b.dataset.bidel, 1);
+            renderBatchImportRows();
+          });
+        });
+        updateBatchImportSummary();
+      }
+      function updateBatchImportSummary() {
+        var n = batchImportRows.filter(function (r) { return r.checked; }).length;
+        $('biSummary').textContent = '已勾選 ' + n + ' / ' + batchImportRows.length + ' 筆';
+        $('btnBiConfirm').disabled = n === 0;
+      }
+      function confirmBatchImport() {
+        var err = $('biError');
+        err.textContent = '';
+        var owner = isAdmin() ? $('biOwnerSelect').value : myName();
+        if (!owner) { err.textContent = '請選擇歸屬人員'; return; }
+        var picked = batchImportRows.filter(function (r) { return r.checked; });
+        if (!picked.length) { err.textContent = '請先勾選要匯入的包裹'; return; }
+        for (var i = 0; i < picked.length; i++) {
+          if (!String(picked[i].orderNo || '').trim()) { err.textContent = '已勾選項目中有「物流單號」為空白，請補齊或取消勾選'; return; }
+          if (!String(picked[i].item || '').trim()) { err.textContent = '單號 ' + picked[i].orderNo + ' 的品項不能空白'; return; }
+        }
+        $('btnBiConfirm').disabled = true;
+        refreshBeforeWrite().then(function () {
+          var existing = {};
+          records.forEach(function (r) { if (r.orderNo) existing[String(r.orderNo)] = true; });
+          var newRecs = [], skipped = 0;
+          picked.forEach(function (p, k) {
+            var no = String(p.orderNo).trim();
+            if (existing[no]) { skipped++; return; }
+            existing[no] = true;
+            var amt = String(p.amount == null ? '0' : p.amount).trim();
+            if (amt === '') amt = '0';
+            var rec = {
+              id: 'r' + Date.now() + '_' + k + '_' + Math.random().toString(36).slice(2, 6),
+              time: Date.now() + k,
+              name: owner,
+              orderNo: no,
+              item: String(p.item).trim(),
+              amount: amt,
+              batchId: null,
+              arrived: false
+            };
+            newRecs.push(rec);
+            records.push(rec);
+          });
+          if (newRecs.length && sb) {
+            persist(sb.from('records').insert(newRecs.map(recRow)), '同步失敗：批次匯入包裹');
+          }
+          $('batchImportOverlay').style.display = 'none';
+          if ($('bulkOrderNos')) $('bulkOrderNos').value = '';
+          cacheSave();
+          renderAll();
+          var msg = '已為 ' + owner + ' 匯入 ' + newRecs.length + ' 筆包裹';
+          if (skipped) msg += '（跳過 ' + skipped + ' 筆已存在單號）';
+          showToast(msg);
+        }).catch(function (e) {
+          err.textContent = e && e.message ? e.message : '匯入失敗';
+        }).then(function () {
+          $('btnBiConfirm').disabled = false;
+        });
+      }
+      function bulkAddFromPaste() {
+        if (!currentUser) { showToast('請先登入後再建立包裹'); return; }
         var err = $('bulkError');
         if (err) err.textContent = '';
         var el = $('bulkOrderNos');
-        var lines = el.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
-        if (!lines.length) {
-          if (err) err.textContent = '請先貼上物流單號';
+        var raw = el ? el.value.trim() : '';
+        if (!raw) {
+          if (err) err.textContent = '請先貼上單號或淘寶物流文字';
           return;
         }
-        var userName = currentUser ? currentUser.name : '';
-        if (!userName) {
-          if (err) err.textContent = '請先登入後再建立包裹';
+        var items = parseSmartTextLines(raw);
+        if (!items.length) {
+          if (err) err.textContent = '找不到有效的快遞單號（請確認每行至少有 8 碼以上英文數字單號）';
           return;
         }
-        var existing = {};
-        records.forEach(function (r) { existing[r.orderNo] = true; });
-        var added = 0, skipped = 0;
-        lines.forEach(function (no) {
-          if (existing[no]) { skipped++; return; }
-          var rec = {
-            id: 'r' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-            time: Date.now(),
-            name: userName,
-            orderNo: no,
-            item: '',
-            amount: '',
-            batchId: null,
-            arrived: false
-          };
-          records.push(rec);
-          if (sb) persist(sb.from('records').insert([recRow(rec)]), '同步失敗：新增包裹');
-          existing[no] = true;
-          added++;
-        });
-        cacheSave();
-        renderAll();
-        el.value = '';
-        var msg = '已建立 ' + added + ' 筆包裹';
-        if (skipped) msg += '；跳過 ' + skipped + ' 筆已存在';
-        showToast(msg);
+        openBatchImportModal(items, 'text');
+      }
+      function readTbImportParam() {
+        try {
+          var q = location.search || '';
+          var m = q.match(/[?&]tbimport=([^&]+)/);
+          if (!m) return null;
+          var b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+          while (b64.length % 4) b64 += '=';
+          var raw = decodeURIComponent(escape(atob(b64)));
+          var list = JSON.parse(raw);
+          if (history && history.replaceState) {
+            history.replaceState(null, '', location.pathname);
+          }
+          return Array.isArray(list) ? list : null;
+        } catch (e) { return null; }
       }
 
       function init() {
@@ -4689,6 +5191,21 @@
           $('bulkOrderNos').value = '';
           $('bulkError').textContent = '';
         });
+        if ($('screenshotInput')) $('screenshotInput').addEventListener('change', function (e) {
+          if (e.target.files && e.target.files.length) recognizeScreenshots(e.target.files);
+          e.target.value = '';
+        });
+        if ($('btnBiZeroAll')) $('btnBiZeroAll').addEventListener('click', function () {
+          batchImportRows.forEach(function (r) { r.amount = '0'; });
+          renderBatchImportRows();
+        });
+        if ($('btnBiRestoreAmt')) $('btnBiRestoreAmt').addEventListener('click', function () {
+          batchImportRows.forEach(function (r) { r.amount = r.origAmount || '0'; });
+          renderBatchImportRows();
+        });
+        if ($('btnBiConfirm')) $('btnBiConfirm').addEventListener('click', confirmBatchImport);
+        if ($('visionConfigForm')) $('visionConfigForm').addEventListener('submit', saveVisionConfig);
+        if ($('btnVisionClear')) $('btnVisionClear').addEventListener('click', clearVisionConfig);
 
         $('btnCreateBatch').addEventListener('click', createBatchFromSelected);
 
@@ -4854,7 +5371,7 @@
         document.addEventListener('keydown', function (e) {
           if (e.key !== 'Escape') return;
           if ($('imgLightbox').style.display !== 'none') { closeLightbox(); return; }
-          var ids = ['liffConfigOverlay', 'extraItemOverlay', 'paymentOverlay', 'billLineOverlay', 'groupConfigOverlay', 'manualBillOverlay', 'settleOverlay', 'pwOverlay', 'editOverlay', 'claimOverlay', 'noticeOverlay', 'lineOverlay'];
+          var ids = ['batchImportOverlay', 'liffConfigOverlay', 'extraItemOverlay', 'paymentOverlay', 'billLineOverlay', 'groupConfigOverlay', 'manualBillOverlay', 'settleOverlay', 'pwOverlay', 'editOverlay', 'claimOverlay', 'noticeOverlay', 'lineOverlay'];
           for (var i = 0; i < ids.length; i++) {
             var el = $(ids[i]);
             if (el && el.style.display !== 'none') {
@@ -4938,12 +5455,18 @@
         renderAll();
         renderUserBar();
 
+        pendingTbImport = readTbImportParam();
+
         if (currentUser) {
           renderUserBar();
           switchTab(currentTab);
           startApp();
           verifySession();
           refreshStaff().catch(function () {});
+          if (pendingTbImport && pendingTbImport.length) {
+            var list = pendingTbImport; pendingTbImport = null;
+            setTimeout(function () { openBatchImportModal(list, 'chrome'); }, 350);
+          }
         } else {
           renderLogin();
           refreshStaff().catch(function () {});
