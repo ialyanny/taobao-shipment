@@ -52,6 +52,10 @@
 - [x] 大發集運狀態自動同步（2026-11-20）：一鍵同步時，系統中「有姓名、未入批次、未到貨、不在大發倉內」的包裹逐筆用 `firstWaybillNo` 查大發；狀態 500/700/900 → 自動放進系統批次（`applyDafaConsolidation`），批次名「集運批次 N（大發 <集運單號>）」，同一集運單號沿用同一批次；**大發集運單號欄位名尚未實測確認**（`DAFA_ORDER_FIELDS` 猜測清單＋regex），找不到時改用「（大發同步 M/D）」依日期分批，並在 console 印出包裹欄位供下次修正；狀態欄位讀 `packageStatus`（備援 `status`）。以模擬 API 測過分組、預報、重複同步不重建批次；`sw.js` → v11
 - [x] 備註「郭武昌168」與重複包裹（2026-11-20）：大發包裹沒填客戶備註時，`remark`/`customerRemark` 會是**大發帳號名稱**（`settings.dafa_user`），同步與 xlsx 匯入現在忽略與帳號名相同的備註（`dafaRemarkOf`）。另 2026-11-20 11:29 一次大發同步在「本機資料過期」的裝置上執行，把 9 個已存在的單號又推播成待認領（DB 的 `records.order_no` **沒有 unique constraint**，23505 去重從未生效）→ `syncDafa` 與推播按鈕現在一律先 `refreshBeforeWrite()` 抓最新資料，抓不到就取消
   - 待辦：清掉重複資料後，在 Supabase 加 `order_no` unique index 做最後防線
+- [x] **帳務結算＋轉帳追蹤＋Bug 修正（2026-11-28）**：
+  - 新增 `supabase-migration-settlements.sql`（`settlements` 表，保存每批帳單明細快照與轉帳狀態 `unpaid`/`partial`/`paid`、實收金額、轉帳日期、備註）
+  - 新增「帳務結算」分頁（`#tab-billing`）：管理員可在批次點「結算帳單」依帳務群組（預設 `小惠/弟→弟`、`武昌/曉君/君→我的淘寶`，可自訂）一鍵彙整親情卡代付與海快運費、支援追加木架費／直郵扣款等項目、建立獨立帳單、一鍵標記已轉帳、LINE 請款（明細／精簡兩模式）與 Excel 匯出；一般家人可看自己所屬帳單明細與是否已轉帳（唯讀）
+  - Bug 修正：`syncDafa` 改回傳 Promise 避免按鈕提早解鎖、`applyData` 自動回填大發帳密欄、`openLineShare` 無到貨包裹不開空視窗、海快單價/匯率存 `settings`（預設 `10`/`5`）、修正台幣合計尾差、`renderRecords` 同步 `#selectAll` 狀態、金額欄新增親情卡說明與「自付（填 0）」鈕、清理殘留「淘寶訂單導入」卡片與 `sw.js`（v13）
 
 ## 待辦 🚧
 
@@ -65,8 +69,9 @@
 
 ## 資料夾結構
 
-- `index.html`：主系統（單檔 PWA，約 2300+ 行；包裹申報為單一表單，無淘寶導入）
-- `sw.js`：Service Worker（v9）
+- `index.html`：主系統（單檔 PWA，含帳務結算與轉帳追蹤；包裹申報為單一表單＋手機貼單號，無淘寶書籤導入）
+- `sw.js`：Service Worker（v13）
+- `supabase-migration-settlements.sql`：帳務結算與收款追蹤資料表（`settlements`）
 - `supabase-migration-app-users.sql`：人員帳號與後台管理（人員初始資料 SQL 含密碼，**不放 repo**）
 - `manifest.webmanifest` / `icon-192.png` / `icon-512.png` / `apple-touch-icon.png`：PWA 檔案
 - `code.gs` / `supabase-*.sql`：AppScript 與 Supabase 遷移腳本

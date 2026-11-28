@@ -2,39 +2,47 @@
 
 ## ⏯️ 目前做到哪
 
-**人員後台管理 + bug 修正（2026-11-05，Claude）**
+**帳務結算與轉帳追蹤整合 + Bug 修正（2026-11-28）**
 
 使用者需求：
-1. 最佳化專案，找 bug、讓操作更順暢
-2. 後台管理：可以新增集運人員、設定人員密碼
+1. 接手專案，找出並修正系統現有 bug 與清理殘留卡片
+2. 整合 `D:\Dropbox\01-23淘寶.xlsm` 的算帳流程：每次集運自動計算各人（及合併群組）的運費與親情卡代付金額、永久保留每次集運明細、追蹤是否已轉帳
 
 ### 做了什麼
 
-- 人員與密碼改存 Supabase（`supabase-migration-app-users.sql`），前端移除 `USER_PASSWORDS`
-- 新增「後台管理」分頁（管理員才看得到）、每人「修改密碼」
-- Bug：`arrived_at` 未寫入、狀態顯示、批次名稱撞號、`switchTab('pending')`、一般使用者可刪已入批次包裹
-- 順暢度：資料沒變不重畫、輸入中延後重畫、背景不輪詢、三表並行抓取、Esc 關視窗
+- 新增 `supabase-migration-settlements.sql`（`public.settlements` 表 + RLS + realtime）
+- 新增「帳務結算」分頁（`#tab-billing`）及批次「結算帳單」流程（`#settleOverlay`）：
+  - 依帳務群組自動合併（預設 `弟 + 小惠 → 弟`、`武昌 + 曉君 + 君 → 我的淘寶`，可在「帳務群組設定」調整）
+  - 計算親情卡代付＋海快運費（`重量 × 單價`）＋台幣（`Math.round(總人民幣 × 匯率)`），支援追加額外項目（木架費、直郵扣款、折讓）與獨立帳單
+  - 追蹤 `未轉帳` / `部分收款` / `已轉帳`（一鍵標記或編輯實收金額、轉帳日期、備註），頂部總覽待收款總額
+  - 提供 LINE 請款（含逐筆明細／精簡總額）與 Excel 下載（欄位格式相容 `01-23淘寶.xlsm`）
+  - 家人登入後可在「帳務結算」看自己所屬群組的帳單明細、未轉帳金額與歷史花費（唯讀）
+- 修正已知 Bug：
+  - `syncDafa()` 正確等待 `forecastDafaPackages`/`backfillDafaPackages` Promise 完成才解鎖按鈕
+  - `applyData()` 自動回填 `dafaUser`/`dafaPass` 輸入框
+  - `openLineShare()` 無已到貨包裹時直接提示，不再開啟空白視窗
+  - 記憶海快單價與匯率到 `settings`（預設 `10`/`5`）；修正台幣合計尾差
+  - `renderRecords()` 同步 `#selectAll` 勾選狀態
+  - 金額欄加上親情卡說明與「自付（填 0）」快速按鈕
+  - 移除舊「淘寶訂單導入」卡片與 `sw.js` v13 快取清單的舊 js
 
 ### 驗證
 
-- SQL：本機 PostgreSQL 16 以 `anon` 角色實測全部 RPC（登入/錯誤/鎖定/權限/改名/排序/停用/刪除/保護最後一位管理員），可重複執行
-- 前端：Playwright + 模擬 Supabase，33 項流程測試全過（桌機＋手機 390px 無橫向捲動、無 JS 錯誤）
+- Node 語法檢查與 Playwright 模擬 Supabase 端到端測試（含未執行 SQL 前的降級情境、管理員／家人權限隔離、群組合併結算、追加項目、標記已轉帳、手機 390px 檢查）
 
 ## 🚦 上線順序（重要）
 
-1. Supabase SQL Editor 執行 `supabase-migration-app-users.sql`
-2. 再執行「人員初始資料.sql」（使用者電腦 `C:\Claude\淘寶集運管理系統\`，含密碼，不放 repo）
-3. 之後才 commit / push master 並同步 gh-pages（`index.html`、`sw.js`）
-   - 若先 push 再跑 SQL：登入畫面會顯示「資料庫尚未安裝人員管理功能」，無法登入
-4. 上線後所有人需重新登入一次（舊的登入資料沒有 token）
+1. 先到 Supabase Dashboard → SQL Editor 執行 `supabase-migration-settlements.sql`
+2. 確認無誤後再 commit / push `master` 並同步 `gh-pages`（`index.html`、`sw.js`）
+   - 若先推前端再跑 SQL：系統仍可正常運作（已做降級保護），但「帳務結算」會提示先執行 SQL 才能儲存帳單
 
 ## ➡️ 下一步
 
-- records/batches/settings 仍為 allow-all RLS（見 AGENTS.md 待辦「安全性」）
-- 家人各自修改密碼；大發密碼更換
+- records / batches / settings / settlements 仍為 allow-all RLS（見 AGENTS.md 待辦「安全性」）
+- `records.order_no` 建議清掉重複資料後加 unique index
 
 ## 🕐 最後更新
 
-- 時間：2026-11-05
-- 更新者：Claude
-- Git push：⏳ 待 SQL 執行後再推
+- 時間：2026-11-28
+- 更新者：Antigravity
+- Git push：⏳ 待使用者確認並執行 SQL 後再推
