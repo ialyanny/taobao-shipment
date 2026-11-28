@@ -1,13 +1,11 @@
-var CACHE_NAME = 'taobao-shipment-v12';
+var CACHE_NAME = 'taobao-shipment-v13';
 var APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
-  './apple-touch-icon.png',
-  './tb-bookmarklet.js',
-  './tb-import-mobile.js'
+  './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', function (event) {

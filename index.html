@@ -385,6 +385,72 @@
       .staff-acts { width: 100%; }
     }
 
+    .tab-badge {
+      display: inline-block;
+      background: var(--error);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 10px;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+    .tab-btn.active .tab-badge { background: #fff; color: var(--primary-dark); }
+    .amount-row { display: flex; gap: 8px; align-items: center; }
+    .amount-row input { flex: 1 1 auto; }
+    .btn-zero {
+      flex: none;
+      padding: 10px 12px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: #f8f9fa;
+      color: var(--primary-dark);
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .btn-zero:hover { background: #ede7f6; }
+    .field-hint { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+    .billing-banner {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      padding: 12px 14px; border-radius: 8px; background: #f8f4fe; border: 1px solid #d7c9f2;
+      margin-bottom: 12px; font-size: 14px; line-height: 1.7;
+    }
+    .billing-banner b { color: var(--primary-dark); font-size: 16px; }
+    .billing-banner .unpaid-hl { color: var(--error); font-size: 18px; }
+    .billing-card {
+      border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; background: #fff;
+    }
+    .billing-card.is-paid { background: #fafdfb; border-color: #cde8d3; }
+    .billing-head { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; }
+    .billing-title { font-size: 16px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .billing-meta { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.7; }
+    .billing-total-box { text-align: right; min-width: 120px; }
+    .billing-twd { font-size: 20px; font-weight: 700; color: var(--primary-dark); }
+    .billing-card.is-paid .billing-twd { color: var(--green); }
+    .billing-sub-rmb { font-size: 12px; color: var(--muted); }
+    .billing-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .billing-detail-wrap { margin-top: 10px; overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; }
+    .billing-detail-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 540px; }
+    .billing-detail-table th, .billing-detail-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    .billing-detail-table th { background: #f8f9fa; position: static; }
+    .billing-detail-table td.num, .billing-detail-table th.num { text-align: right; white-space: nowrap; }
+    .badge-unpaid { background: #fdecea; color: var(--error); }
+    .badge-partial { background: #e8f0fe; color: var(--blue); }
+    .badge-paid { background: #e6f4ea; color: var(--green); }
+    .settle-preview-card {
+      border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 10px; background: #faf9fd;
+    }
+    .settle-preview-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .group-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .group-row .g-name { min-width: 72px; font-weight: 600; font-size: 14px; }
+    .group-row input { flex: 1; padding: 8px 10px; font-size: 14px; }
+    .login-card.wide { max-width: 680px; }
+    @media (max-width: 640px) {
+      .billing-total-box { text-align: left; }
+      .billing-twd { font-size: 18px; }
+    }
+
     .toast {
       position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
       background: #323232; color: #fff; padding: 12px 24px; border-radius: 6px;
@@ -482,7 +548,11 @@
       </div>
       <div class="field">
         <label>金額（人民幣）</label>
-        <input type="text" id="claimAmount" placeholder="例如 100" autocomplete="off">
+        <div class="amount-row">
+          <input type="text" id="claimAmount" placeholder="沒用親情卡請填 0" autocomplete="off">
+          <button type="button" class="btn-zero" data-zero="claimAmount">自付（填 0）</button>
+        </div>
+        <div class="field-hint">沒用親情卡請填 0（僅算運費）；有用親情卡代付請填實付人民幣</div>
       </div>
       <div class="btn-row">
         <button type="button" class="btn-submit" id="btnClaimOk">確認認領</button>
@@ -497,7 +567,7 @@
       <button type="button" class="line-x" id="btnLineX">×</button>
       <h2 id="lineTitle">LINE 到貨通知</h2>
       <p>一人一封，點「分享到 LINE」選收件人傳送；或先複製文字再到 LINE 貼上。</p>
-      <div class="line-rates">海快單價 <input type="text" id="lineRateShip" value="10" inputmode="decimal"> 元/kg　匯率 <input type="text" id="lineRateFx" value="4.75" inputmode="decimal">
+      <div class="line-rates">海快單價 <input type="text" id="lineRateShip" value="10" inputmode="decimal"> 元/kg　匯率 <input type="text" id="lineRateFx" value="5" inputmode="decimal">
         <div id="lineTotal"></div>
         <button type="button" class="btn-sm" id="btnLineXlsAll" style="margin-top:6px;">下載整批 Excel</button>
       </div>
@@ -527,7 +597,11 @@
       </div>
       <div class="field">
         <label>金額（人民幣）</label>
-        <input type="text" id="editAmount" placeholder="例如 100" autocomplete="off">
+        <div class="amount-row">
+          <input type="text" id="editAmount" placeholder="沒用親情卡請填 0" autocomplete="off">
+          <button type="button" class="btn-zero" data-zero="editAmount">自付（填 0）</button>
+        </div>
+        <div class="field-hint">沒用親情卡請填 0（僅算運費）；有用親情卡代付請填實付人民幣</div>
       </div>
       <div class="field" id="editWeightField">
         <label>重量（公斤，留空清除）</label>
@@ -561,6 +635,164 @@
     </div>
   </div>
 
+  <div class="login-mask" id="settleOverlay" style="display:none">
+    <div class="login-card wide">
+      <button type="button" class="line-x" data-close="settleOverlay">×</button>
+      <h2 id="settleTitle">結算批次帳單</h2>
+      <p>自動依帳務群組彙整每位成員的親情卡費用與海快運費；產生後會永久保存明細快照與轉帳狀態。</p>
+      <div class="line-rates" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+        <span>海快單價 <input type="text" id="settleRateShip" value="10" inputmode="decimal"> 元/kg</span>
+        <span>匯率 <input type="text" id="settleRateFx" value="5" inputmode="decimal"></span>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;">
+          <input type="checkbox" id="settleOnlyArrived" checked> 僅計算已到貨包裹
+        </label>
+      </div>
+      <div id="settleSummary" style="font-weight:700;margin:8px 0;color:var(--primary-dark);"></div>
+      <div id="settleBody" style="max-height:52vh;overflow-y:auto;"></div>
+      <div class="btn-row" style="margin-top:14px;">
+        <button type="button" class="btn-green" id="btnSettleConfirm">確認產生帳單</button>
+        <button type="button" class="btn-clear" data-close="settleOverlay">取消</button>
+      </div>
+      <div class="error" id="settleError"></div>
+    </div>
+  </div>
+
+  <div class="login-mask" id="paymentOverlay" style="display:none">
+    <div class="login-card">
+      <button type="button" class="line-x" data-close="paymentOverlay">×</button>
+      <h2 id="payTitle">收款紀錄</h2>
+      <p id="paySub"></p>
+      <form id="paymentForm" autocomplete="off">
+        <div class="field">
+          <label for="payStatus">收款狀態</label>
+          <select id="payStatus">
+            <option value="unpaid">未轉帳</option>
+            <option value="partial">部分收款</option>
+            <option value="paid">已轉帳</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="payAmount">實收金額（台幣 NT$）</label>
+          <input type="text" id="payAmount" inputmode="numeric" placeholder="例如 1200">
+        </div>
+        <div class="field">
+          <label for="payDate">轉帳日期</label>
+          <input type="text" id="payDate" placeholder="例如 2026-11-28（留空清除）">
+        </div>
+        <div class="field">
+          <label for="payNote">備註（選填）</label>
+          <input type="text" id="payNote" placeholder="例如 LINE Pay / 中信轉帳後五碼">
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn-submit">儲存收款狀態</button>
+          <button type="button" class="btn-clear" data-close="paymentOverlay">取消</button>
+        </div>
+        <div class="error" id="payError"></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="login-mask" id="extraItemOverlay" style="display:none">
+    <div class="login-card">
+      <button type="button" class="line-x" data-close="extraItemOverlay">×</button>
+      <h2 id="extraTitle">追加項目</h2>
+      <p id="extraSub">可追加木架費、直郵扣款、預定尾款或折讓（可填負數）等非包裹費用。</p>
+      <form id="extraItemForm" autocomplete="off">
+        <div class="field">
+          <label for="extraName">項目名稱<span class="required">*</span></label>
+          <input type="text" id="extraName" placeholder="例如 木架費用 / 扣款直郵">
+        </div>
+        <div class="field">
+          <label for="extraAmount">金額（人民幣 ¥）<span class="required">*</span></label>
+          <input type="text" id="extraAmount" inputmode="decimal" placeholder="例如 34.72（折讓可填 -10）">
+        </div>
+        <div class="field">
+          <label for="extraWeight">重量（公斤，沒有可填 0）</label>
+          <input type="text" id="extraWeight" inputmode="decimal" value="0" placeholder="0">
+        </div>
+        <div class="field">
+          <label for="extraMember">歸屬人員（選填）</label>
+          <input type="text" id="extraMember" placeholder="例如 育源">
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn-submit">加入項目</button>
+          <button type="button" class="btn-clear" data-close="extraItemOverlay">取消</button>
+        </div>
+        <div class="error" id="extraError"></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="login-mask" id="manualBillOverlay" style="display:none">
+    <div class="login-card">
+      <button type="button" class="line-x" data-close="manualBillOverlay">×</button>
+      <h2>新增獨立帳單</h2>
+      <p>適用於非集運批次的代付記帳，例如直郵扣款、預購扭蛋、零星代購等。</p>
+      <form id="manualBillForm" autocomplete="off">
+        <div class="field">
+          <label for="mbGroup">請款對象／群組<span class="required">*</span></label>
+          <input type="text" id="mbGroup" list="mbGroupList" placeholder="例如 妹 或 弟">
+          <datalist id="mbGroupList"></datalist>
+        </div>
+        <div class="field">
+          <label for="mbBatchName">帳單名稱<span class="required">*</span></label>
+          <input type="text" id="mbBatchName" placeholder="例如 11/28 直郵扣款">
+        </div>
+        <div class="field">
+          <label for="mbItem">品項說明<span class="required">*</span></label>
+          <input type="text" id="mbItem" placeholder="例如 11/28 扣款直郵">
+        </div>
+        <div class="field">
+          <label for="mbAmount">代付金額（人民幣 ¥）</label>
+          <input type="text" id="mbAmount" inputmode="decimal" value="0" placeholder="例如 50">
+        </div>
+        <div class="field">
+          <label for="mbWeight">重量（公斤，無則 0）</label>
+          <input type="text" id="mbWeight" inputmode="decimal" value="0">
+        </div>
+        <div class="line-rates" style="margin-bottom:14px;">
+          海快單價 <input type="text" id="mbShipRate" value="10" inputmode="decimal"> 元/kg　匯率 <input type="text" id="mbFxRate" value="5" inputmode="decimal">
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn-submit">建立帳單</button>
+          <button type="button" class="btn-clear" data-close="manualBillOverlay">取消</button>
+        </div>
+        <div class="error" id="mbError"></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="login-mask" id="groupConfigOverlay" style="display:none">
+    <div class="login-card">
+      <button type="button" class="line-x" data-close="groupConfigOverlay">×</button>
+      <h2>帳務群組設定</h2>
+      <p>設定哪些人員的包裹在結算時要合併成同一張帳單（例如「小惠」合併到「弟」、「武昌」和「曉君」合併到「我的淘寶」）。留空表示以本人姓名獨立成帳。</p>
+      <div id="groupConfigBody" style="max-height:50vh;overflow-y:auto;"></div>
+      <div class="btn-row" style="margin-top:14px;">
+        <button type="button" class="btn-submit" id="btnGroupSave">儲存群組設定</button>
+        <button type="button" class="btn-clear" data-close="groupConfigOverlay">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="login-mask" id="billLineOverlay" style="display:none">
+    <div class="login-card">
+      <button type="button" class="line-x" data-close="billLineOverlay">×</button>
+      <h2 id="billLineTitle">請款明細</h2>
+      <p>可切換「精簡版」或「含逐筆明細版」，點「分享到 LINE」或「複製文字」傳給對方。</p>
+      <div class="filter-row" style="margin-bottom:8px;">
+        <button type="button" class="filter-btn active" id="btnBillModeDetail">含逐筆明細</button>
+        <button type="button" class="filter-btn" id="btnBillModeSimple">精簡總額</button>
+      </div>
+      <pre class="line-text" id="billLineText" style="max-height:48vh;overflow-y:auto;"></pre>
+      <div class="btn-row">
+        <a class="btn-submit line-share-btn" id="btnBillLineShare" target="_blank" rel="noopener" href="#">分享到 LINE</a>
+        <button type="button" class="btn-clear" id="btnBillLineCopy">複製文字</button>
+        <button type="button" class="btn-clear" data-close="billLineOverlay">關閉</button>
+      </div>
+    </div>
+  </div>
+
   <div id="app">
     <div class="container">
       <header>
@@ -571,6 +803,7 @@
           <button type="button" class="tab-btn active" data-tab="register">登錄包裹</button>
           <button type="button" class="tab-btn" data-tab="records">包裹總覽</button>
           <button type="button" class="tab-btn" data-tab="batches" id="batchTabBtn">集運批次</button>
+          <button type="button" class="tab-btn" data-tab="billing" id="billingTabBtn">帳務結算<span class="tab-badge" id="billingBadge" style="display:none">0</span></button>
           <button type="button" class="tab-btn" data-tab="admin" id="adminTabBtn">後台管理</button>
         </nav>
       </header>
@@ -593,7 +826,11 @@
             </div>
             <div class="field">
               <label for="amount">金額（人民幣）</label>
-              <input type="text" id="amount" name="amount" placeholder="例如 100 或 100元" autocomplete="off">
+              <div class="amount-row">
+                <input type="text" id="amount" name="amount" placeholder="沒用親情卡請填 0" autocomplete="off">
+                <button type="button" class="btn-zero" data-zero="amount">自付（填 0）</button>
+              </div>
+              <div class="field-hint">沒用親情卡請填 0（只算運費）；有用親情卡代付請填實付人民幣</div>
             </div>
             <div class="field">
               <label>姓名<span class="required">*</span></label>
@@ -692,30 +929,35 @@
           <div class="dafa-login-state" id="dafaState"></div>
           <div class="dafa-result" id="dafaResult" style="display:none;"></div>
         </div>
-        <div class="card" id="tbImportCard">
-          <h2 style="font-size:20px;margin-bottom:8px;">淘寶訂單導入</h2>
-          <p class="hint">每位使用者用自己登入的淘寶帳號，一鍵帶入淘寶訂單的<b>物流單號</b>，直接加到自己的包裹列表，不用一筆一筆手 key。</p>
-          <div class="dafa-config">
-            <label>第一步：下載並安裝「淘寶導入書籤」</label>
-            <p class="hint" style="margin:2px 0 8px;">點下方按鈕下載 <b>taobao-import.html</b>（一個書籤安裝網頁），照網頁說明把書籤加入瀏覽器書籤列。</p>
-            <button type="button" class="btn-clear" id="btnTbSetup">下載淘寶導入安裝頁</button>
-            <div class="dafa-login-state" id="tbState"></div>
-          </div>
-          <p class="hint" style="margin-top:12px;"><b>使用步驟：</b>① 安裝書籤 → ② 用瀏覽器登入淘寶（www.taobao.com）→ ③ 打開「我的訂單」→ ④ 點書籤「淘寶導入」→ ⑤ 勾選要導入的包裹（已申報過的就不要勾）→ ⑥ 跳回本系統後，會自動加到你個人的包裹列表。</p>
-          <p class="hint">導入以<b>物流單號</b>為單號，<b>品項</b>（前 10 個字）與<b>金額</b>自動帶入，並直接掛在登入者名下；已存在系統中的物流單號會自動跳過。未產生物流單號（賣家還沒發貨）的訂單不會被帶入。</p>
-          <div style="margin-top:14px;padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;">
-            <div style="font-size:14px;font-weight:600;color:#166534;margin-bottom:6px;">手機怎麼用？</div>
-            <p class="hint" style="margin:0 0 6px;"><b>方法一（推薦・最簡單）：</b>在淘寶 App 訂單頁複製物流單號，回「登錄新包裹」卡片的<b>手機快速導入</b>欄位，每行一個貼上後按「建立包裹」即可，品項與金額之後再補。</p>
-            <p class="hint" style="margin:0;"><b>方法二（Android 自動帶入）：</b>手機裝 <b>Firefox</b> 瀏覽器，用下方「手機導入碼」自動抓取訂單；iPhone 的 Safari 不支援此方式。</p>
-          </div>
-          <div style="margin-top:10px;padding:12px 14px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;">
-            <div style="font-size:14px;font-weight:600;color:#92400e;margin-bottom:6px;">Android 手機導入碼</div>
-            <p class="hint" style="margin:0 0 6px;">① Play 商店安裝 Firefox → ② 用 Firefox 登入淘寶並打開「我的訂單」頁（https://main.m.taobao.com/olist/index.html?tabCode=all）→ ③ 長按網址列「貼上」下方導入碼後前往 → ④ 自動抓取並跳回本系統導入（品項金額自動帶入）。</p>
-            <input type="text" id="tbMobileCode" readonly style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #fde68a;border-radius:6px;font-size:11px;background:#fff;" value="javascript:(function(){var s=document.createElement('script');s.src='https://ialyanny.github.io/taobao-shipment/tb-import-mobile.js';document.head.appendChild(s);})()">
-            <div class="btn-row" style="margin-top:8px;">
-              <button type="button" class="btn-clear" id="btnTbMobileCopy">複製導入碼</button>
+      </section>
+
+      <section id="tab-billing" class="tab-panel" style="display:none">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h2 id="billingTitle" style="font-size:20px;">帳務結算與收款追蹤</h2>
+            <div class="btn-row" id="billingAdminTools" style="display:none;">
+              <button type="button" class="btn-sm btn-green" id="btnNewManualBill">＋ 新增獨立帳單</button>
+              <button type="button" class="btn-sm" id="btnGroupConfig">帳務群組設定</button>
             </div>
           </div>
+          <div id="billingSchemaNotice" class="notice" style="display:none;">
+            <strong>尚未建立帳務資料表</strong>
+            請先在 Supabase SQL Editor 執行專案內的 <code>supabase-migration-settlements.sql</code>，執行後重新整理即可儲存與追蹤帳單。
+          </div>
+          <div id="billingOverview"></div>
+        </div>
+        <div class="card">
+          <div class="filter-row" id="billingStatusFilters">
+            <span style="font-size:14px;margin-right:6px;">收款狀態：</span>
+            <button type="button" class="filter-btn active" data-bstatus="all">全部</button>
+            <button type="button" class="filter-btn" data-bstatus="unpaid">未轉帳 / 未結清</button>
+            <button type="button" class="filter-btn" data-bstatus="paid">已轉帳</button>
+          </div>
+          <div class="filter-row" id="billingGroupFilterRow" style="display:none;">
+            <span style="font-size:14px;margin-right:6px;">篩選對象：</span>
+            <div id="billingGroupFilters" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+          </div>
+          <div id="billingList"></div>
         </div>
       </section>
 
@@ -785,6 +1027,13 @@
       var sb = null;
       var records = [];
       var batches = [];
+      var settlements = [];
+      var settlementsReady = true;
+      var DEFAULT_BILLING_GROUPS = { '小惠': '弟', '弟': '弟', '武昌': '我的淘寶', '曉君': '我的淘寶', '君': '我的淘寶' };
+      var billingGroups = Object.assign({}, DEFAULT_BILLING_GROUPS);
+      var billingStatusFilter = 'all';
+      var billingGroupFilter = 'all';
+      var billingExpanded = {};
       var noticeText = '廈門海快專線集運倉無法運送食品。\n11 公斤以上才會集運，每公斤 8 元人民幣，包稅 10 元人民幣。';
       var dafaUser = '';
       var dafaPass = '';
@@ -861,9 +1110,109 @@
       }
       function batchRow(b) { return { id: b.id, name: b.name, created_at: b.createdAt }; }
       function batchFrom(row) { return { id: row.id, name: row.name, createdAt: row.created_at }; }
+      function settlementRow(s) {
+        return {
+          id: s.id,
+          batch_id: s.batchId || null,
+          batch_name: s.batchName || '',
+          group_name: s.groupName || '',
+          members: Array.isArray(s.members) ? s.members : [],
+          ship_rate: toNum(s.shipRate) || 10,
+          fx_rate: toNum(s.fxRate) || 5,
+          items: Array.isArray(s.items) ? s.items : [],
+          total_weight: toNum(s.totalWeight),
+          total_goods_rmb: toNum(s.totalGoodsRmb),
+          total_ship_rmb: toNum(s.totalShipRmb),
+          total_rmb: toNum(s.totalRmb),
+          total_twd: Math.round(toNum(s.totalTwd)),
+          status: s.status || 'unpaid',
+          paid_amount: toNum(s.paidAmount),
+          paid_at: s.paidAt != null ? s.paidAt : null,
+          note: s.note != null ? s.note : null,
+          created_at: s.createdAt || Date.now(),
+          updated_at: s.updatedAt || Date.now()
+        };
+      }
+      function settlementFrom(row) {
+        var s = {
+          id: row.id,
+          batchId: row.batch_id || null,
+          batchName: row.batch_name || '',
+          groupName: row.group_name || '',
+          members: Array.isArray(row.members) ? row.members : [],
+          shipRate: row.ship_rate != null ? Number(row.ship_rate) : 10,
+          fxRate: row.fx_rate != null ? Number(row.fx_rate) : 5,
+          items: Array.isArray(row.items) ? row.items : [],
+          totalWeight: row.total_weight != null ? Number(row.total_weight) : 0,
+          totalGoodsRmb: row.total_goods_rmb != null ? Number(row.total_goods_rmb) : 0,
+          totalShipRmb: row.total_ship_rmb != null ? Number(row.total_ship_rmb) : 0,
+          totalRmb: row.total_rmb != null ? Number(row.total_rmb) : 0,
+          totalTwd: row.total_twd != null ? Number(row.total_twd) : 0,
+          status: row.status || 'unpaid',
+          paidAmount: row.paid_amount != null ? Number(row.paid_amount) : 0,
+          paidAt: row.paid_at != null ? Number(row.paid_at) : null,
+          note: row.note != null ? row.note : '',
+          createdAt: row.created_at != null ? Number(row.created_at) : Date.now(),
+          updatedAt: row.updated_at != null ? Number(row.updated_at) : Date.now()
+        };
+        return s;
+      }
+      function recalcSettlement(s) {
+        var sRate = toNum(s.shipRate) > 0 ? toNum(s.shipRate) : 10;
+        var fRate = toNum(s.fxRate) > 0 ? toNum(s.fxRate) : 5;
+        s.shipRate = sRate;
+        s.fxRate = fRate;
+        var wSum = 0, gSum = 0, shSum = 0, rmbSum = 0;
+        (s.items || []).forEach(function (it) {
+          var w = round2(toNum(it.weight));
+          var g = round2(toNum(it.amount));
+          var sh = round2(w * sRate);
+          var rmb = round2(g + sh);
+          var twd = round2(rmb * fRate);
+          it.weight = w;
+          it.amount = g;
+          it.shipRmb = sh;
+          it.totalRmb = rmb;
+          it.twd = twd;
+          wSum = round2(wSum + w);
+          gSum = round2(gSum + g);
+          shSum = round2(shSum + sh);
+          rmbSum = round2(rmbSum + rmb);
+        });
+        s.totalWeight = wSum;
+        s.totalGoodsRmb = gSum;
+        s.totalShipRmb = shSum;
+        s.totalRmb = rmbSum;
+        s.totalTwd = Math.round(rmbSum * fRate);
+        return s;
+      }
+      function groupOfName(name) {
+        var n = String(name || '').trim();
+        if (!n) return '未分類';
+        var mapped = billingGroups && billingGroups[n] ? String(billingGroups[n]).trim() : '';
+        return mapped || n;
+      }
+      function isMyBillingGroup(s) {
+        var me = myName();
+        if (!me) return false;
+        if (s.groupName === me) return true;
+        if (Array.isArray(s.members) && s.members.indexOf(me) >= 0) return true;
+        if (groupOfName(me) === s.groupName) return true;
+        return false;
+      }
 
       function cacheSave() {
-        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ records: records, batches: batches, notice: noticeText })); } catch (e) {}
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify({
+            records: records,
+            batches: batches,
+            settlements: settlements,
+            billingGroups: billingGroups,
+            shipRate: lineShipRate,
+            fxRate: lineFxRate,
+            notice: noticeText
+          }));
+        } catch (e) {}
       }
       function cacheLoad() {
         try {
@@ -888,19 +1237,23 @@
           if (res && res.error) showToast((failMsg || '同步失敗') + '：' + res.error.message);
         }).catch(function () { showToast(failMsg || '同步失敗'); });
       }
-      // 三張表同時抓（原本 settings 要等前兩張抓完才開始）
+      // 四張表同時抓；若 settlements 尚未建立則降級為空陣列不影響主功能
       function fetchAll() {
         var settingsP = Promise.resolve(sb.from('settings').select('*')).catch(function () { return { error: true }; });
+        var settlementsP = Promise.resolve(sb.from('settlements').select('*')).catch(function (e) { return { error: e || true }; });
         return Promise.all([
           sb.from('records').select('*'),
           sb.from('batches').select('*'),
-          settingsP
+          settingsP,
+          settlementsP
         ]).then(function (res) {
           if (res[0].error) throw res[0].error;
           if (res[1].error) throw res[1].error;
           var d = {
             records: (res[0].data || []).map(recFrom),
-            batches: (res[1].data || []).map(batchFrom)
+            batches: (res[1].data || []).map(batchFrom),
+            settlementsReady: !(res[3] && res[3].error),
+            settlements: (res[3] && !res[3].error) ? (res[3].data || []).map(settlementFrom) : []
           };
           if (res[2] && !res[2].error) {
             var settings = {};
@@ -922,7 +1275,18 @@
       var lastDataSig = '';
       var renderPending_ = false;
       function dataSig(d) {
-        try { return JSON.stringify([d.records, d.batches, d.settings && d.settings.notice]); } catch (e) { return String(Math.random()); }
+        try {
+          return JSON.stringify([
+            d.records,
+            d.batches,
+            d.settlements,
+            d.settlementsReady,
+            d.settings && d.settings.notice,
+            d.settings && d.settings.billing_groups,
+            d.settings && d.settings.billing_ship_rate,
+            d.settings && d.settings.billing_fx_rate
+          ]);
+        } catch (e) { return String(Math.random()); }
       }
       function isTyping() {
         var a = document.activeElement;
@@ -940,9 +1304,33 @@
         var sig = dataSig(d);
         records = d.records;
         batches = d.batches;
-        if (d.settings && d.settings.notice) noticeText = d.settings.notice;
-        if (d.settings && d.settings.dafa_user) dafaUser = d.settings.dafa_user;
-        if (d.settings && d.settings.dafa_pass) dafaPass = d.settings.dafa_pass;
+        settlementsReady = d.settlementsReady !== false;
+        if (Array.isArray(d.settlements)) settlements = d.settlements;
+        if (d.settings) {
+          if (d.settings.notice) noticeText = d.settings.notice;
+          if (d.settings.dafa_user != null) {
+            dafaUser = d.settings.dafa_user;
+            if ($('dafaUser') && document.activeElement !== $('dafaUser')) $('dafaUser').value = dafaUser;
+          }
+          if (d.settings.dafa_pass != null) {
+            dafaPass = d.settings.dafa_pass;
+            if ($('dafaPass') && document.activeElement !== $('dafaPass')) $('dafaPass').value = dafaPass;
+          }
+          if (d.settings.billing_ship_rate && toNum(d.settings.billing_ship_rate) > 0) {
+            lineShipRate = toNum(d.settings.billing_ship_rate);
+          }
+          if (d.settings.billing_fx_rate && toNum(d.settings.billing_fx_rate) > 0) {
+            lineFxRate = toNum(d.settings.billing_fx_rate);
+          }
+          if (d.settings.billing_groups) {
+            try {
+              var parsedGroups = JSON.parse(d.settings.billing_groups);
+              if (parsedGroups && typeof parsedGroups === 'object' && !Array.isArray(parsedGroups)) {
+                billingGroups = parsedGroups;
+              }
+            } catch (e) {}
+          }
+        }
         setSync('online');
         if (sig === lastDataSig) return;
         lastDataSig = sig;
@@ -1009,13 +1397,14 @@
           .on('postgres_changes', { event: '*', schema: 'public', table: 'records' }, function () { refreshQuiet(); })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'batches' }, function () { refreshQuiet(); })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, function () { refreshQuiet(); })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'settlements' }, function () { refreshQuiet(); })
           .subscribe();
         // 畫面在背景（切到別的 App／分頁）時不輪詢，回到前景立刻更新一次
         setInterval(function () { if (!document.hidden) refreshQuiet(); }, 15000);
         document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshQuiet(); });
         window.addEventListener('online', function () { refreshQuiet(); });
       }
-      function replaceAllRemote() {
+      function replaceAllRemote(includeSettlements) {
         if (!sb) return;
         Promise.all([
           sb.from('records').delete().neq('id', '__none__'),
@@ -1027,6 +1416,12 @@
           return sb.from('batches').upsert(batches.map(batchRow), { onConflict: 'id' });
         }).then(function (res) {
           if (res.error) throw res.error;
+          if (includeSettlements && settlementsReady) {
+            return sb.from('settlements').delete().neq('id', '__none__').then(function () {
+              if (!settlements.length) return { error: null };
+              return sb.from('settlements').upsert(settlements.map(settlementRow), { onConflict: 'id' });
+            });
+          }
         }).catch(function (e) { showToast('匯入同步失敗：' + (e.message || '')); });
       }
       function findRec(id) {
@@ -1368,7 +1763,9 @@
         });
       }
       function closeAllOverlays() {
-        ['editOverlay', 'claimOverlay', 'noticeOverlay', 'lineOverlay', 'pwOverlay'].forEach(function (id) {
+        ['editOverlay', 'claimOverlay', 'noticeOverlay', 'lineOverlay', 'pwOverlay',
+         'settleOverlay', 'paymentOverlay', 'extraItemOverlay', 'manualBillOverlay',
+         'groupConfigOverlay', 'billLineOverlay'].forEach(function (id) {
           var el = $(id); if (el) el.style.display = 'none';
         });
       }
@@ -1384,7 +1781,7 @@
         $('selectedSummary').style.display = isAdmin() ? '' : 'none';
         $('batchHint').style.display = isAdmin() ? '' : 'none';
         if ($('bulkImportBox')) $('bulkImportBox').style.display = isAdmin() ? '' : 'none';
-        if ($('tbImportCard')) $('tbImportCard').style.display = isAdmin() ? '' : 'none';
+        if ($('billingAdminTools')) $('billingAdminTools').style.display = isAdmin() ? '' : 'none';
       }
 
       function showToast(msg) {
@@ -1445,8 +1842,9 @@
       function switchTab(tab) {
         if ((tab === 'batches' || tab === 'admin') && !isAdmin()) tab = 'records';
         currentTab = tab;
-        ['register', 'records', 'batches', 'admin'].forEach(function (t) {
-          $('tab-' + t).style.display = t === tab ? 'block' : 'none';
+        ['register', 'records', 'batches', 'billing', 'admin'].forEach(function (t) {
+          var el = $('tab-' + t);
+          if (el) el.style.display = t === tab ? 'block' : 'none';
         });
         document.querySelectorAll('.tab-btn').forEach(function (b) {
           b.classList.toggle('active', b.dataset.tab === tab);
@@ -1641,6 +2039,7 @@
         tbody.innerHTML = '';
         if (!filtered.length) {
           $('emptyText').style.display = 'block';
+          if ($('selectAll')) $('selectAll').checked = false;
           return;
         }
         $('emptyText').style.display = 'none';
@@ -1763,6 +2162,10 @@
           tr.appendChild(tdAct);
           tbody.appendChild(tr);
         });
+        if ($('selectAll')) {
+          var checks = tbody.querySelectorAll('.row-check:not(:disabled)');
+          $('selectAll').checked = checks.length > 0 && Array.prototype.every.call(checks, function (c) { return c.checked; });
+        }
       }
 
       function pruneEmptyBatches() {
@@ -1797,8 +2200,9 @@
         var recs = visibleRecords().filter(function (r) { return r.batchId === b.id; });
         var total = recs.length;
         var arrived = recs.filter(function (r) { return r.arrived; }).length;
-        var sum = 0;
-        recs.forEach(function (r) { sum += toNum(r.amount); });
+        var sum = 0, weightSum = 0;
+        recs.forEach(function (r) { sum += toNum(r.amount); weightSum += toNum(r.weight); });
+        var hasSettle = settlements.some(function (s) { return s.batchId === b.id; });
 
         var statusText, statusCls;
         if (total === 0) { statusText = '空批次'; statusCls = 'badge-muted'; }
@@ -1808,10 +2212,12 @@
 
         var html = '<div class="batch-head">'
           + '<div>'
-          + '<div class="batch-title">' + esc(b.name) + '<span class="badge ' + statusCls + '">' + statusText + '</span></div>'
-          + '<div class="batch-meta">建立：' + fmtTime(b.createdAt) + '　｜　共 ' + total + ' 件　｜　已到貨 ' + arrived + ' 件　｜　總金額 ¥' + round2(sum) + '</div>'
+          + '<div class="batch-title">' + esc(b.name) + '<span class="badge ' + statusCls + '">' + statusText + '</span>'
+          + (hasSettle ? '<span class="badge badge-green">已結算</span>' : '') + '</div>'
+          + '<div class="batch-meta">建立：' + fmtTime(b.createdAt) + '　｜　共 ' + total + ' 件　｜　已到貨 ' + arrived + ' 件　｜　總重量 ' + round2(weightSum) + ' kg　｜　代付金額 ¥' + round2(sum) + '</div>'
           + '</div>'
           + '<div class="batch-actions">'
+          + '<button type="button" class="btn-sm btn-submit" data-act="settle">' + (hasSettle ? '更新 / 檢視帳單' : '結算帳單') + '</button>'
           + '<button type="button" class="btn-sm btn-green" data-act="print">列印核對單</button>'
           + '<button type="button" class="btn-sm" data-act="csv">匯出 CSV</button>'
           + '<button type="button" class="btn-sm btn-green" data-act="line">LINE 到貨通知</button>'
@@ -1864,7 +2270,8 @@
         card.querySelectorAll('[data-act]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             var act = btn.dataset.act;
-            if (act === 'print') { printBatch(b.id); }
+            if (act === 'settle') { openSettleModal(b.id); }
+            else if (act === 'print') { printBatch(b.id); }
             else if (act === 'csv') { exportBatchCSV(b.id); }
             else if (act === 'line') { openLineShare(b.id); }
             else if (act === 'arrived') {
@@ -1991,13 +2398,27 @@
 
       var lineShareTexts = {};
       var lineShareData = {};
-      var lineCurrentBid = null, lineShipRate = 10, lineFxRate = 4.75;
+      var lineCurrentBid = null, lineShipRate = 10, lineFxRate = 5;
+      var ratesSaveTimer = 0;
+      function saveRatesSetting(sRate, fRate) {
+        if (sRate > 0) lineShipRate = sRate;
+        if (fRate > 0) lineFxRate = fRate;
+        cacheSave();
+        if (!sb || !isAdmin()) return;
+        clearTimeout(ratesSaveTimer);
+        ratesSaveTimer = setTimeout(function () {
+          persist(sb.from('settings').upsert({ key: 'billing_ship_rate', value: String(lineShipRate) }, { onConflict: 'key' }), '同步失敗：海快單價');
+          persist(sb.from('settings').upsert({ key: 'billing_fx_rate', value: String(lineFxRate) }, { onConflict: 'key' }), '同步失敗：匯率');
+        }, 400);
+      }
       function lineDate(ts) { var d = new Date(ts || Date.now()); return (d.getMonth() + 1) + '/' + d.getDate(); }
-      function lineRowCost(r) {
+      function lineRowCost(r, sRate, fRate) {
+        var sr = sRate > 0 ? sRate : lineShipRate;
+        var fr = fRate > 0 ? fRate : lineFxRate;
         var fee = toNum(r.amount);
-        var ship = round2(toNum(r.weight) * lineShipRate);
+        var ship = round2(toNum(r.weight) * sr);
         var rmb = round2(fee + ship);
-        var twd = Math.round(rmb * lineFxRate);
+        var twd = round2(rmb * fr);
         return { fee: fee, ship: ship, rmb: rmb, twd: twd };
       }
       function lineShareText(name, list, startNum) {
@@ -2011,20 +2432,22 @@
         lines.push('到貨囉，請找管理員領貨～');
         return lines.join('\n');
       }
-      function lineExcelRows(list, startNum) {
-        var aoa = [['到貨日', '單號', '品項', '費用', '重量', '包稅海快' + lineShipRate, '人民幣' + lineFxRate, '台幣', '數量', '姓名']];
+      function lineExcelRows(list, startNum, sRate, fRate) {
+        var sr = sRate > 0 ? sRate : lineShipRate;
+        var fr = fRate > 0 ? fRate : lineFxRate;
+        var aoa = [['到貨日', '單號', '品項', '費用', '重量', '包稅海快' + sr, '人民幣' + fr, '台幣', '數量', '姓名']];
         var sumRmb = 0;
         list.forEach(function (r, i) {
-          var c = lineRowCost(r);
+          var c = lineRowCost(r, sr, fr);
           sumRmb = round2(sumRmb + c.rmb);
-          aoa.push([lineDate(r.arrivedAt || r.arrivedDate) + '到貨', String(r.orderNo), r.item || '', c.fee > 0 ? c.fee : '', toNum(r.weight), c.ship, c.rmb, c.twd, startNum + i, r.name]);
+          aoa.push([lineDate(r.arrivedAt || r.arrivedDate) + '到貨', String(r.orderNo || ''), r.item || '', c.fee !== 0 ? c.fee : '', toNum(r.weight), c.ship, c.rmb, c.twd, startNum + i, r.name || '']);
         });
-        aoa.push(['', '', '', '', '', '', '', Math.round(sumRmb * lineFxRate), '', '合計']);
+        aoa.push(['', '', '', '', '', '', sumRmb, Math.round(sumRmb * fr), '', '合計']);
         return aoa;
       }
-      function downloadLineExcel(list, startNum, fname) {
+      function downloadLineExcel(list, startNum, fname, sRate, fRate) {
         var wb = XLSX.utils.book_new();
-        var ws = XLSX.utils.aoa_to_sheet(lineExcelRows(list, startNum));
+        var ws = XLSX.utils.aoa_to_sheet(lineExcelRows(list, startNum, sRate, fRate));
         ws['!cols'] = [{ wch: 10 }, { wch: 18 }, { wch: 16 }, { wch: 10 }, { wch: 8 }, { wch: 10 }, { wch: 12 }, { wch: 8 }, { wch: 6 }, { wch: 8 }];
         XLSX.utils.book_append_sheet(wb, ws, '到貨通知');
         XLSX.writeFile(wb, fname);
@@ -2036,23 +2459,11 @@
         if (!recs.length) { showToast('這批還沒有已到貨且有姓名的包裹'); return; }
         var groups = {};
         recs.forEach(function (r) { (groups[r.name] = groups[r.name] || []).push(r); });
-        var names = Object.keys(groups).sort(), all = [], num = 1;
+        var names = Object.keys(groups).sort(), all = [];
         names.forEach(function (nm) {
-          groups[nm].forEach(function (r) { all.push({ r: r, n: num++ }); });
+          groups[nm].forEach(function (r) { all.push(r); });
         });
-        var aoa = [['到貨日', '單號', '品項', '費用', '重量', '包稅海快' + lineShipRate, '人民幣' + lineFxRate, '台幣', '數量', '姓名']];
-        var sumRmb = 0;
-        all.forEach(function (x) {
-          var c = lineRowCost(x.r);
-          sumRmb = round2(sumRmb + c.rmb);
-          aoa.push([lineDate(x.r.arrivedAt || x.r.arrivedDate) + '到貨', String(x.r.orderNo), x.r.item || '', c.fee > 0 ? c.fee : '', toNum(x.r.weight), c.ship, c.rmb, c.twd, x.n, x.r.name]);
-        });
-        aoa.push(['', '', '', '', '', '', '', Math.round(sumRmb * lineFxRate), '', '合計']);
-        var wb = XLSX.utils.book_new();
-        var ws = XLSX.utils.aoa_to_sheet(aoa);
-        ws['!cols'] = [{ wch: 10 }, { wch: 18 }, { wch: 16 }, { wch: 10 }, { wch: 8 }, { wch: 10 }, { wch: 12 }, { wch: 8 }, { wch: 6 }, { wch: 8 }];
-        XLSX.utils.book_append_sheet(wb, ws, '到貨通知');
-        XLSX.writeFile(wb, '到貨通知_整批_' + lineFileDate() + '.xlsx');
+        downloadLineExcel(all, 1, '到貨通知_整批_' + lineFileDate() + '.xlsx', lineShipRate, lineFxRate);
         showToast('整批 Excel 已下載，到 LINE 用傳檔案送出');
       }
       function fallbackCopy(text) {
@@ -2072,6 +2483,8 @@
         } else { fallbackCopy(text); done(); }
       }
       function openLineShare(bid) {
+        var recs = records.filter(function (r) { return r.batchId === bid && r.arrived && r.name; });
+        if (!recs.length) { showToast('這批還沒有已到貨且有姓名的包裹'); return; }
         lineCurrentBid = bid;
         if ($('lineRateShip')) $('lineRateShip').value = lineShipRate;
         if ($('lineRateFx')) $('lineRateFx').value = lineFxRate;
@@ -2082,7 +2495,7 @@
         var bid = lineCurrentBid;
         var b = findBatch(bid);
         var recs = records.filter(function (r) { return r.batchId === bid && r.arrived && r.name; });
-        if (!recs.length) { showToast('這批還沒有已到貨且有姓名的包裹'); return; }
+        if (!recs.length) { $('lineBody').innerHTML = '<div class="empty">這批還沒有已到貨且有姓名的包裹</div>'; return; }
         var groups = {};
         recs.forEach(function (r) { (groups[r.name] = groups[r.name] || []).push(r); });
         lineShareTexts = {};
@@ -2111,11 +2524,650 @@
         $('lineBody').querySelectorAll('[data-xls]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             var d = lineShareData[btn.getAttribute('data-xls')];
-            if (d) downloadLineExcel(d.list, d.start, '到貨通知_' + btn.getAttribute('data-xls') + '_' + lineFileDate() + '.xlsx');
+            if (d) downloadLineExcel(d.list, d.start, '到貨通知_' + btn.getAttribute('data-xls') + '_' + lineFileDate() + '.xlsx', lineShipRate, lineFxRate);
           });
         });
-        $('lineTotal').textContent = '本批共' + recs.length + '件，合計台幣' + Math.round(batchRmb * lineFxRate);
+        $('lineTotal').textContent = '本批共' + recs.length + '件，合計台幣 ' + Math.round(batchRmb * lineFxRate);
         $('lineTitle').textContent = 'LINE 到貨通知' + (b ? '｜' + b.name : '');
+      }
+
+      // ── 帳務結算與轉帳追蹤 ─────────────────────────────────────
+      var settleBatchId = null;
+      var settleExtras = {};   // groupName -> [{ orderNo, item, name, weight, amount, arrivedDate, isExtra: true }]
+      var settleDrafts = [];
+      var settleDetailOpen = {};
+      var paymentTargetId = null;
+      var extraTarget = null;  // { mode: 'settle'|'settlement', key: groupName|settlementId }
+      var billLineTarget = null;
+      var billLineMode = 'detail';
+
+      function openSettleModal(bid) {
+        if (!isAdmin()) return;
+        var b = findBatch(bid);
+        if (!b) return;
+        settleBatchId = bid;
+        settleExtras = {};
+        settleDetailOpen = {};
+        var recs = records.filter(function (r) { return r.batchId === bid && r.name; });
+        var hasArrived = recs.some(function (r) { return r.arrived; });
+        if ($('settleOnlyArrived')) $('settleOnlyArrived').checked = hasArrived;
+        if ($('settleRateShip')) $('settleRateShip').value = lineShipRate;
+        if ($('settleRateFx')) $('settleRateFx').value = lineFxRate;
+        $('settleTitle').textContent = '結算帳單｜' + b.name;
+        $('settleError').textContent = '';
+        // 帶入既有帳單的追加項目（若曾結算過該批）
+        settlements.forEach(function (s) {
+          if (s.batchId !== bid) return;
+          var extras = (s.items || []).filter(function (it) { return it.isExtra; });
+          if (extras.length) settleExtras[s.groupName] = extras.map(function (it) { return Object.assign({}, it); });
+        });
+        renderSettlePreview();
+        $('settleOverlay').style.display = 'flex';
+      }
+      function buildSettleDrafts() {
+        var bid = settleBatchId;
+        var b = findBatch(bid);
+        if (!b) return [];
+        var onlyArrived = $('settleOnlyArrived') && $('settleOnlyArrived').checked;
+        var sRate = toNum($('settleRateShip') ? $('settleRateShip').value : lineShipRate);
+        var fRate = toNum($('settleRateFx') ? $('settleRateFx').value : lineFxRate);
+        if (!(sRate > 0)) sRate = lineShipRate;
+        if (!(fRate > 0)) fRate = lineFxRate;
+        var recs = records.filter(function (r) {
+          return r.batchId === bid && r.name && (!onlyArrived || r.arrived);
+        });
+        var groups = {};
+        recs.forEach(function (r) {
+          var g = groupOfName(r.name);
+          if (!groups[g]) groups[g] = { recs: [], members: {} };
+          groups[g].recs.push(r);
+          groups[g].members[r.name] = true;
+        });
+        Object.keys(settleExtras).forEach(function (g) {
+          if (settleExtras[g] && settleExtras[g].length && !groups[g]) {
+            groups[g] = { recs: [], members: {} };
+          }
+        });
+        var gNames = Object.keys(groups).sort();
+        return gNames.map(function (g) {
+          var info = groups[g];
+          var items = info.recs.map(function (r) {
+            return {
+              orderNo: String(r.orderNo || ''),
+              item: r.item || '',
+              name: r.name || '',
+              weight: toNum(r.weight),
+              amount: toNum(r.amount),
+              arrivedDate: r.arrivedAt || r.arrivedDate || b.createdAt || Date.now(),
+              isExtra: false
+            };
+          });
+          (settleExtras[g] || []).forEach(function (ex) {
+            items.push({
+              orderNo: ex.orderNo || '',
+              item: ex.item || '額外項目',
+              name: ex.name || g,
+              weight: toNum(ex.weight),
+              amount: toNum(ex.amount),
+              arrivedDate: ex.arrivedDate || Date.now(),
+              isExtra: true
+            });
+            if (ex.name) info.members[ex.name] = true;
+          });
+          var existing = settlements.find(function (s) { return s.batchId === bid && s.groupName === g; });
+          var draft = {
+            id: existing ? existing.id : ('st_' + bid + '_' + encodeURIComponent(g).replace(/%/g, '') + '_' + Date.now().toString(36).slice(-4)),
+            batchId: bid,
+            batchName: b.name,
+            groupName: g,
+            members: Object.keys(info.members).sort(),
+            shipRate: sRate,
+            fxRate: fRate,
+            items: items,
+            status: existing ? existing.status : 'unpaid',
+            paidAmount: existing ? existing.paidAmount : 0,
+            paidAt: existing ? existing.paidAt : null,
+            note: existing ? existing.note : '',
+            createdAt: existing ? existing.createdAt : Date.now(),
+            updatedAt: Date.now()
+          };
+          return recalcSettlement(draft);
+        });
+      }
+      function renderSettlePreview() {
+        settleDrafts = buildSettleDrafts();
+        var body = $('settleBody');
+        var sumEl = $('settleSummary');
+        if (!settleDrafts.length) {
+          sumEl.textContent = '目前條件下沒有可結算的包裹';
+          body.innerHTML = '<div class="empty">沒有符合條件的包裹（若包裹尚未標記已到貨，可取消勾選「僅計算已到貨包裹」）。</div>';
+          return;
+        }
+        var totPkg = 0, totW = 0, totGoods = 0, totShip = 0, totRmb = 0;
+        settleDrafts.forEach(function (d) {
+          totPkg += d.items.length;
+          totW = round2(totW + d.totalWeight);
+          totGoods = round2(totGoods + d.totalGoodsRmb);
+          totShip = round2(totShip + d.totalShipRmb);
+          totRmb = round2(totRmb + d.totalRmb);
+        });
+        var fRate = settleDrafts[0].fxRate;
+        sumEl.textContent = '共 ' + settleDrafts.length + ' 張帳單 / ' + totPkg + ' 項　｜　總重 ' + totW + ' kg　｜　代付 ¥' + totGoods + ' ＋ 運費 ¥' + totShip + '　｜　合計 NT$ ' + Math.round(totRmb * fRate);
+
+        var html = '';
+        settleDrafts.forEach(function (d, idx) {
+          var isOpen = !!settleDetailOpen[d.groupName];
+          var memberLabel = d.members.length > 1 || (d.members.length === 1 && d.members[0] !== d.groupName)
+            ? '（包含：' + d.members.map(esc).join('、') + '）'
+            : '';
+          html += '<div class="settle-preview-card">'
+            + '<div class="settle-preview-head">'
+            + '<div><b>' + esc(d.groupName) + '</b>' + memberLabel
+            + '<div class="billing-meta">' + d.items.length + ' 項　｜　重 ' + d.totalWeight + ' kg　｜　親情卡 ¥' + d.totalGoodsRmb + ' ＋ 運費 ¥' + d.totalShipRmb + ' ＝ ¥' + d.totalRmb + '</div></div>'
+            + '<div style="text-align:right;"><div style="font-size:18px;font-weight:700;color:var(--primary-dark);">NT$ ' + d.totalTwd + '</div>'
+            + '<div class="btn-row" style="margin-top:6px;justify-content:flex-end;">'
+            + '<button type="button" class="btn-sm" data-stoggle="' + idx + '">' + (isOpen ? '收合明細' : '查看明細') + '</button>'
+            + '<button type="button" class="btn-sm" data-sextra="' + idx + '">＋追加項目</button>'
+            + '</div></div></div>';
+          if (isOpen) {
+            html += renderSettlementTableHtml(d, true, idx);
+          }
+          html += '</div>';
+        });
+        body.innerHTML = html;
+        body.querySelectorAll('[data-stoggle]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var g = settleDrafts[+btn.dataset.stoggle].groupName;
+            settleDetailOpen[g] = !settleDetailOpen[g];
+            renderSettlePreview();
+          });
+        });
+        body.querySelectorAll('[data-sextra]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var g = settleDrafts[+btn.dataset.sextra].groupName;
+            openExtraItemModal('settle', g);
+          });
+        });
+        body.querySelectorAll('[data-delextra]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var parts = btn.dataset.delextra.split(':');
+            var g = settleDrafts[+parts[0]].groupName;
+            var it = settleDrafts[+parts[0]].items[+parts[1]];
+            if (!it || !settleExtras[g]) return;
+            var exIdx = settleExtras[g].findIndex(function (x) { return x.item === it.item && toNum(x.amount) === toNum(it.amount); });
+            if (exIdx >= 0) settleExtras[g].splice(exIdx, 1);
+            renderSettlePreview();
+          });
+        });
+      }
+      function renderSettlementTableHtml(s, canDelExtra, draftIdx) {
+        var html = '<div class="billing-detail-wrap"><table class="billing-detail-table">'
+          + '<thead><tr><th>單號</th><th>品項</th><th>人名</th><th class="num">親情卡(¥)</th><th class="num">重量(kg)</th><th class="num">運費(¥)</th><th class="num">小計(¥)</th><th class="num">台幣</th>'
+          + (canDelExtra ? '<th></th>' : '') + '</tr></thead><tbody>';
+        (s.items || []).forEach(function (it, i) {
+          html += '<tr>'
+            + '<td class="mono">' + esc(it.orderNo || (it.isExtra ? '額外項目' : '')) + '</td>'
+            + '<td>' + esc(it.item || '') + '</td>'
+            + '<td>' + esc(it.name || '') + '</td>'
+            + '<td class="num">' + round2(toNum(it.amount)) + '</td>'
+            + '<td class="num">' + round2(toNum(it.weight)) + '</td>'
+            + '<td class="num">' + round2(toNum(it.shipRmb)) + '</td>'
+            + '<td class="num">' + round2(toNum(it.totalRmb)) + '</td>'
+            + '<td class="num">' + round2(toNum(it.twd)) + '</td>'
+            + (canDelExtra ? '<td>' + (it.isExtra ? '<button type="button" class="btn-sm btn-danger" data-delextra="' + draftIdx + ':' + i + '">刪</button>' : '') + '</td>' : '')
+            + '</tr>';
+        });
+        html += '</tbody></table></div>';
+        return html;
+      }
+      function confirmSettle() {
+        if (!settlementsReady) {
+          $('settleError').textContent = '資料庫尚未建立 settlements 資料表，請先執行 supabase-migration-settlements.sql';
+          return;
+        }
+        if (!settleDrafts.length) {
+          $('settleError').textContent = '沒有可產生的帳單';
+          return;
+        }
+        var sRate = settleDrafts[0].shipRate;
+        var fRate = settleDrafts[0].fxRate;
+        saveRatesSetting(sRate, fRate);
+        settleDrafts.forEach(function (d) {
+          var idx = settlements.findIndex(function (x) { return x.id === d.id || (x.batchId === d.batchId && x.groupName === d.groupName); });
+          if (idx >= 0) {
+            d.id = settlements[idx].id;
+            settlements[idx] = d;
+          } else {
+            settlements.push(d);
+          }
+        });
+        persist(sb.from('settlements').upsert(settleDrafts.map(settlementRow), { onConflict: 'id' }), '同步失敗：產生帳單');
+        $('settleOverlay').style.display = 'none';
+        cacheSave();
+        renderAll();
+        switchTab('billing');
+        showToast('已產生 ' + settleDrafts.length + ' 張帳單');
+      }
+
+      function visibleSettlements() {
+        if (isAdmin()) return settlements.slice();
+        return settlements.filter(isMyBillingGroup);
+      }
+      function updateBillingBadge() {
+        var badge = $('billingBadge');
+        if (!badge) return;
+        var unpaidCnt = visibleSettlements().filter(function (s) { return s.status !== 'paid'; }).length;
+        if (unpaidCnt > 0) {
+          badge.textContent = unpaidCnt;
+          badge.style.display = '';
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+      function renderBilling() {
+        updateBillingBadge();
+        var schemaEl = $('billingSchemaNotice');
+        if (schemaEl) schemaEl.style.display = (isAdmin() && !settlementsReady) ? '' : 'none';
+        var vis = visibleSettlements();
+        var ov = $('billingOverview');
+        var listEl = $('billingList');
+        if (!ov || !listEl) return;
+
+        var unpaidTotal = 0, unpaidCount = 0, allTwd = 0;
+        var byGroup = {};
+        vis.forEach(function (s) {
+          var rem = s.status === 'paid' ? 0 : Math.max(0, Math.round(toNum(s.totalTwd) - toNum(s.paidAmount)));
+          allTwd += Math.round(toNum(s.totalTwd));
+          if (s.status !== 'paid') { unpaidTotal += rem; unpaidCount++; }
+          var g = s.groupName || '未分類';
+          if (!byGroup[g]) byGroup[g] = { unpaid: 0, unpaidCnt: 0, total: 0, cnt: 0 };
+          byGroup[g].cnt++;
+          byGroup[g].total += Math.round(toNum(s.totalTwd));
+          if (s.status !== 'paid') { byGroup[g].unpaid += rem; byGroup[g].unpaidCnt++; }
+        });
+
+        var ovHtml = '<div class="billing-banner">';
+        if (isAdmin()) {
+          ovHtml += '<div>目前待收款總額：<b class="unpaid-hl">NT$ ' + unpaidTotal + '</b>（<b>' + unpaidCount + '</b> 筆未結清）</div>';
+          ovHtml += '<div>累計帳單總額：<b>NT$ ' + allTwd + '</b>（共 ' + vis.length + ' 筆）</div>';
+        } else {
+          ovHtml += '<div>我的待轉帳總額：<b class="unpaid-hl">NT$ ' + unpaidTotal + '</b>（<b>' + unpaidCount + '</b> 筆未結清）</div>';
+          ovHtml += '<div>我的累計集運花費：<b>NT$ ' + allTwd + '</b>（共 ' + vis.length + ' 筆）</div>';
+        }
+        ovHtml += '</div>';
+
+        var gKeys = Object.keys(byGroup).sort();
+        if (isAdmin() && gKeys.length) {
+          ovHtml += '<div class="stats-grid">';
+          gKeys.forEach(function (g) {
+            var st = byGroup[g];
+            ovHtml += '<div class="person-card' + (billingGroupFilter === g ? ' active' : '') + '" data-bgroup="' + esc(g) + '">'
+              + '<div class="person-name">' + esc(g) + '</div>'
+              + '<div class="person-nums">未轉帳 <b style="color:' + (st.unpaid > 0 ? 'var(--error)' : 'var(--green)') + ';">NT$ ' + st.unpaid + '</b>（' + st.unpaidCnt + ' 筆）</div>'
+              + '<div class="person-nums">累計花費 <b>NT$ ' + st.total + '</b>（' + st.cnt + ' 筆）</div>'
+              + '</div>';
+          });
+          ovHtml += '</div>';
+        }
+        ov.innerHTML = ovHtml;
+        ov.querySelectorAll('[data-bgroup]').forEach(function (c) {
+          c.addEventListener('click', function () {
+            var g = c.dataset.bgroup;
+            billingGroupFilter = billingGroupFilter === g ? 'all' : g;
+            renderBilling();
+          });
+        });
+
+        document.querySelectorAll('#billingStatusFilters .filter-btn').forEach(function (b) {
+          b.classList.toggle('active', b.dataset.bstatus === billingStatusFilter);
+        });
+        var gfRow = $('billingGroupFilterRow');
+        var gfBox = $('billingGroupFilters');
+        if (gfRow && gfBox) {
+          gfRow.style.display = isAdmin() && gKeys.length ? '' : 'none';
+          var gfHtml = '<button type="button" class="filter-btn' + (billingGroupFilter === 'all' ? ' active' : '') + '" data-bgf="all">全部</button>';
+          gKeys.forEach(function (g) {
+            gfHtml += '<button type="button" class="filter-btn' + (billingGroupFilter === g ? ' active' : '') + '" data-bgf="' + esc(g) + '">' + esc(g) + '</button>';
+          });
+          gfBox.innerHTML = gfHtml;
+          gfBox.querySelectorAll('[data-bgf]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              billingGroupFilter = b.dataset.bgf;
+              renderBilling();
+            });
+          });
+        }
+
+        var filtered = vis.filter(function (s) {
+          if (billingStatusFilter === 'unpaid' && s.status === 'paid') return false;
+          if (billingStatusFilter === 'paid' && s.status !== 'paid') return false;
+          if (isAdmin() && billingGroupFilter !== 'all' && s.groupName !== billingGroupFilter) return false;
+          return true;
+        });
+        filtered.sort(function (a, b) {
+          var au = a.status === 'paid' ? 1 : 0;
+          var bu = b.status === 'paid' ? 1 : 0;
+          if (au !== bu) return au - bu;
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+
+        if (!filtered.length) {
+          listEl.innerHTML = '<div class="empty">' + (vis.length ? '目前篩選條件下沒有帳單' : (isAdmin() ? '尚無帳單。到「集運批次」點「結算帳單」，或點右上角「＋ 新增獨立帳單」。' : '目前還沒有你的帳單明細。')) + '</div>';
+          return;
+        }
+        listEl.innerHTML = '';
+        filtered.forEach(function (s) {
+          listEl.appendChild(buildBillingCard(s));
+        });
+      }
+      function buildBillingCard(s) {
+        var card = document.createElement('div');
+        card.className = 'billing-card' + (s.status === 'paid' ? ' is-paid' : '');
+        var badgeCls = s.status === 'paid' ? 'badge-paid' : (s.status === 'partial' ? 'badge-partial' : 'badge-unpaid');
+        var badgeText = s.status === 'paid'
+          ? ('已轉帳' + (s.paidAt ? ' ' + fmtTime(s.paidAt).slice(0, 10) : ''))
+          : (s.status === 'partial' ? ('部分收款 NT$ ' + Math.round(toNum(s.paidAmount))) : '未轉帳');
+        var isOpen = !!billingExpanded[s.id];
+        var memberStr = (s.members && s.members.length > 1) ? ('（含 ' + s.members.map(esc).join('、') + '）') : '';
+        var html = '<div class="billing-head">'
+          + '<div>'
+          + '<div class="billing-title">' + esc(s.groupName) + memberStr
+          + '<span style="font-weight:500;font-size:14px;color:var(--muted);">｜' + esc(s.batchName) + '</span>'
+          + '<span class="badge ' + badgeCls + '">' + badgeText + '</span></div>'
+          + '<div class="billing-meta">共 ' + (s.items ? s.items.length : 0) + ' 項　｜　總重 ' + round2(toNum(s.totalWeight)) + ' kg　｜　親情卡 ¥' + round2(toNum(s.totalGoodsRmb)) + ' ＋ 運費 ¥' + round2(toNum(s.totalShipRmb)) + '（單價 ' + s.shipRate + ' / 匯率 ' + s.fxRate + '）</div>'
+          + (s.note ? '<div class="billing-meta">備註：' + esc(s.note) + '</div>' : '')
+          + '</div>'
+          + '<div class="billing-total-box">'
+          + '<div class="billing-twd">NT$ ' + Math.round(toNum(s.totalTwd)) + '</div>'
+          + '<div class="billing-sub-rmb">人民幣合計 ¥' + round2(toNum(s.totalRmb)) + '</div>'
+          + '</div></div>';
+
+        html += '<div class="billing-actions">'
+          + '<button type="button" class="btn-sm" data-bact="toggle">' + (isOpen ? '收合明細' : '展開明細 (' + (s.items ? s.items.length : 0) + ')') + '</button>'
+          + '<button type="button" class="btn-sm" data-bact="excel">匯出 Excel</button>';
+        if (isAdmin()) {
+          if (s.status !== 'paid') {
+            html += '<button type="button" class="btn-sm btn-green" data-bact="markPaid">一鍵標記已轉帳</button>';
+          }
+          html += '<button type="button" class="btn-sm" data-bact="pay">收款紀錄</button>'
+            + '<button type="button" class="btn-sm" data-bact="extra">＋追加項目</button>'
+            + '<button type="button" class="btn-sm btn-submit" data-bact="line">LINE 請款</button>'
+            + '<button type="button" class="btn-sm btn-danger" data-bact="delete">刪除</button>';
+        }
+        html += '</div>';
+
+        if (isOpen) {
+          html += renderSettlementTableHtml(s, false, 0);
+        }
+        card.innerHTML = html;
+        card.querySelectorAll('[data-bact]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var act = btn.dataset.bact;
+            if (act === 'toggle') { billingExpanded[s.id] = !billingExpanded[s.id]; renderBilling(); }
+            else if (act === 'excel') { downloadSettlementExcel(s); }
+            else if (act === 'markPaid') { quickMarkPaid(s); }
+            else if (act === 'pay') { openPaymentModal(s); }
+            else if (act === 'extra') { openExtraItemModal('settlement', s.id); }
+            else if (act === 'line') { openBillLineModal(s); }
+            else if (act === 'delete') { deleteSettlement(s); }
+          });
+        });
+        return card;
+      }
+      function quickMarkPaid(s) {
+        if (!isAdmin()) return;
+        s.status = 'paid';
+        s.paidAmount = Math.round(toNum(s.totalTwd));
+        s.paidAt = Date.now();
+        s.updatedAt = Date.now();
+        persist(sb.from('settlements').update({ status: s.status, paid_amount: s.paidAmount, paid_at: s.paidAt, updated_at: s.updatedAt }).eq('id', s.id), '同步失敗：更新收款狀態');
+        cacheSave();
+        renderBilling();
+        showToast('已標記「' + s.groupName + '」為已轉帳');
+      }
+      function openPaymentModal(s) {
+        paymentTargetId = s.id;
+        $('payTitle').textContent = '收款紀錄｜' + s.groupName;
+        $('paySub').textContent = s.batchName + '｜應付台幣 NT$ ' + Math.round(toNum(s.totalTwd));
+        $('payStatus').value = s.status || 'unpaid';
+        $('payAmount').value = s.status === 'paid' && !s.paidAmount ? Math.round(toNum(s.totalTwd)) : (s.paidAmount || '');
+        $('payDate').value = s.paidAt ? fmtTime(s.paidAt).slice(0, 10) : (s.status === 'unpaid' ? '' : fmtTime(Date.now()).slice(0, 10));
+        $('payNote').value = s.note || '';
+        $('payError').textContent = '';
+        $('paymentOverlay').style.display = 'flex';
+      }
+      function savePayment(e) {
+        e.preventDefault();
+        var s = settlements.find(function (x) { return x.id === paymentTargetId; });
+        if (!s) return;
+        var st = $('payStatus').value;
+        var amtRaw = $('payAmount').value.trim();
+        var amt = amtRaw !== '' ? toNum(amtRaw) : (st === 'paid' ? Math.round(toNum(s.totalTwd)) : 0);
+        var dRaw = $('payDate').value.trim();
+        var paidAt = dRaw ? parseArrival(dRaw) : (st === 'unpaid' ? null : Date.now());
+        if (dRaw && paidAt == null) { $('payError').textContent = '轉帳日期格式不正確（例：2026-11-28）'; return; }
+        s.status = st;
+        s.paidAmount = st === 'unpaid' ? 0 : Math.round(amt);
+        s.paidAt = st === 'unpaid' ? null : paidAt;
+        s.note = $('payNote').value.trim();
+        s.updatedAt = Date.now();
+        persist(sb.from('settlements').update({ status: s.status, paid_amount: s.paidAmount, paid_at: s.paidAt, note: s.note, updated_at: s.updatedAt }).eq('id', s.id), '同步失敗：儲存收款紀錄');
+        $('paymentOverlay').style.display = 'none';
+        cacheSave();
+        renderBilling();
+        showToast('已更新收款紀錄');
+      }
+      function openExtraItemModal(mode, key) {
+        extraTarget = { mode: mode, key: key };
+        $('extraName').value = '';
+        $('extraAmount').value = '';
+        $('extraWeight').value = '0';
+        $('extraMember').value = mode === 'settle' ? key : ((settlements.find(function (x) { return x.id === key; }) || {}).groupName || '');
+        $('extraError').textContent = '';
+        $('extraTitle').textContent = '追加項目｜' + ($('extraMember').value || '');
+        $('extraItemOverlay').style.display = 'flex';
+        $('extraName').focus();
+      }
+      function saveExtraItem(e) {
+        e.preventDefault();
+        if (!extraTarget) return;
+        var item = $('extraName').value.trim();
+        var amtRaw = $('extraAmount').value.trim();
+        var wtRaw = $('extraWeight').value.trim() || '0';
+        var mem = $('extraMember').value.trim();
+        if (!item || amtRaw === '' || isNaN(parseFloat(amtRaw))) {
+          $('extraError').textContent = '請輸入項目名稱與有效人民幣金額';
+          return;
+        }
+        if (isNaN(parseFloat(wtRaw))) {
+          $('extraError').textContent = '重量格式不正確';
+          return;
+        }
+        var extraObj = {
+          orderNo: '',
+          item: item,
+          name: mem || (extraTarget.mode === 'settle' ? extraTarget.key : ''),
+          weight: parseFloat(wtRaw),
+          amount: parseFloat(amtRaw),
+          arrivedDate: Date.now(),
+          isExtra: true
+        };
+        if (extraTarget.mode === 'settle') {
+          var g = extraTarget.key;
+          if (!settleExtras[g]) settleExtras[g] = [];
+          settleExtras[g].push(extraObj);
+          settleDetailOpen[g] = true;
+          $('extraItemOverlay').style.display = 'none';
+          renderSettlePreview();
+        } else {
+          var s = settlements.find(function (x) { return x.id === extraTarget.key; });
+          if (!s) return;
+          s.items = (s.items || []).concat([extraObj]);
+          if (extraObj.name && s.members.indexOf(extraObj.name) === -1) s.members.push(extraObj.name);
+          recalcSettlement(s);
+          s.updatedAt = Date.now();
+          persist(sb.from('settlements').upsert([settlementRow(s)], { onConflict: 'id' }), '同步失敗：追加帳單項目');
+          $('extraItemOverlay').style.display = 'none';
+          cacheSave();
+          renderBilling();
+          showToast('已追加「' + item + '」');
+        }
+      }
+      function openManualBillModal() {
+        var dl = $('mbGroupList');
+        if (dl) {
+          var names = staffNames();
+          Object.keys(billingGroups).forEach(function (k) { if (names.indexOf(billingGroups[k]) === -1) names.push(billingGroups[k]); });
+          dl.innerHTML = names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
+        }
+        $('mbGroup').value = '';
+        $('mbBatchName').value = '';
+        $('mbItem').value = '';
+        $('mbAmount').value = '0';
+        $('mbWeight').value = '0';
+        $('mbShipRate').value = lineShipRate;
+        $('mbFxRate').value = lineFxRate;
+        $('mbError').textContent = '';
+        $('manualBillOverlay').style.display = 'flex';
+        $('mbGroup').focus();
+      }
+      function saveManualBill(e) {
+        e.preventDefault();
+        if (!settlementsReady) {
+          $('mbError').textContent = '資料庫尚未建立 settlements 資料表，請先執行 supabase-migration-settlements.sql';
+          return;
+        }
+        var g = $('mbGroup').value.trim();
+        var bn = $('mbBatchName').value.trim();
+        var it = $('mbItem').value.trim();
+        var amt = parseFloat($('mbAmount').value.trim() || '0');
+        var wt = parseFloat($('mbWeight').value.trim() || '0');
+        var sr = toNum($('mbShipRate').value) || lineShipRate;
+        var fr = toNum($('mbFxRate').value) || lineFxRate;
+        if (!g || !bn || !it || isNaN(amt) || isNaN(wt)) {
+          $('mbError').textContent = '請填寫請款對象、帳單名稱、品項與正確數字';
+          return;
+        }
+        var s = recalcSettlement({
+          id: 'stm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          batchId: null,
+          batchName: bn,
+          groupName: g,
+          members: [g],
+          shipRate: sr,
+          fxRate: fr,
+          items: [{ orderNo: '', item: it, name: g, weight: wt, amount: amt, arrivedDate: Date.now(), isExtra: true }],
+          status: 'unpaid',
+          paidAmount: 0,
+          paidAt: null,
+          note: '',
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        });
+        settlements.push(s);
+        persist(sb.from('settlements').insert([settlementRow(s)]), '同步失敗：新增獨立帳單');
+        $('manualBillOverlay').style.display = 'none';
+        cacheSave();
+        renderBilling();
+        showToast('已建立獨立帳單：' + g + ' NT$ ' + s.totalTwd);
+      }
+      function openGroupConfigModal() {
+        var names = staffNames().slice();
+        records.forEach(function (r) { if (r.name && names.indexOf(r.name) === -1) names.push(r.name); });
+        Object.keys(billingGroups).forEach(function (k) { if (names.indexOf(k) === -1) names.push(k); });
+        var html = '';
+        names.forEach(function (n) {
+          var val = billingGroups[n] || '';
+          html += '<div class="group-row">'
+            + '<span class="g-name">' + esc(n) + '</span>'
+            + '<input type="text" data-gname="' + esc(n) + '" value="' + esc(val) + '" placeholder="同本人（留空）或填合併帳單名，如：弟">'
+            + '</div>';
+        });
+        $('groupConfigBody').innerHTML = html;
+        $('groupConfigOverlay').style.display = 'flex';
+      }
+      function saveGroupConfig() {
+        var next = {};
+        $('groupConfigBody').querySelectorAll('input[data-gname]').forEach(function (inp) {
+          var k = inp.dataset.gname;
+          var v = inp.value.trim();
+          if (v && v !== k) next[k] = v;
+        });
+        billingGroups = next;
+        persist(sb.from('settings').upsert({ key: 'billing_groups', value: JSON.stringify(billingGroups) }, { onConflict: 'key' }), '同步失敗：帳務群組設定');
+        $('groupConfigOverlay').style.display = 'none';
+        cacheSave();
+        renderBilling();
+        showToast('帳務群組設定已儲存');
+      }
+      function buildBillLineText(s, mode) {
+        var lines = ['【淘寶集運請款】' + s.groupName + '｜' + s.batchName];
+        if (mode === 'detail') {
+          (s.items || []).forEach(function (it, i) {
+            var parts = [];
+            if (toNum(it.amount) !== 0) parts.push('代付¥' + round2(toNum(it.amount)));
+            if (toNum(it.weight) > 0) parts.push(round2(toNum(it.weight)) + 'kg/運費¥' + round2(toNum(it.shipRmb)));
+            lines.push((i + 1) + '. ' + (it.item || '（未填品項）') + (parts.length ? '（' + parts.join('、') + '）' : '') + ' → NT$' + Math.round(toNum(it.twd)));
+          });
+        } else {
+          lines.push('共 ' + (s.items ? s.items.length : 0) + ' 項，總重 ' + round2(toNum(s.totalWeight)) + ' kg');
+        }
+        lines.push('親情卡代付：¥' + round2(toNum(s.totalGoodsRmb)) + '｜運費：¥' + round2(toNum(s.totalShipRmb)) + '（單價' + s.shipRate + ' / 匯率' + s.fxRate + '）');
+        lines.push('合計：¥' + round2(toNum(s.totalRmb)) + ' ＝ 應付台幣 NT$ ' + Math.round(toNum(s.totalTwd)));
+        if (s.status === 'paid') lines.push('狀態：已轉帳 ✓');
+        else if (s.status === 'partial') lines.push('已收 NT$ ' + Math.round(toNum(s.paidAmount)) + '，尚欠 NT$ ' + Math.max(0, Math.round(toNum(s.totalTwd) - toNum(s.paidAmount))));
+        return lines.join('\n');
+      }
+      function renderBillLineModal() {
+        if (!billLineTarget) return;
+        var txt = buildBillLineText(billLineTarget, billLineMode);
+        $('billLineText').textContent = txt;
+        $('btnBillModeDetail').classList.toggle('active', billLineMode === 'detail');
+        $('btnBillModeSimple').classList.toggle('active', billLineMode === 'simple');
+        $('btnBillLineShare').href = 'https://line.me/R/msg/text/?' + encodeURIComponent(txt);
+      }
+      function openBillLineModal(s) {
+        billLineTarget = s;
+        billLineMode = 'detail';
+        $('billLineTitle').textContent = '請款明細｜' + s.groupName;
+        renderBillLineModal();
+        $('billLineOverlay').style.display = 'flex';
+      }
+      function downloadSettlementExcel(s) {
+        if (!window.XLSX) { showToast('缺少 Excel 元件'); return; }
+        var aoa = [['到貨日', '單號', '品項', '費用', '重量', '包稅海快' + s.shipRate, '人民幣' + s.fxRate, '台幣', '數量', '姓名']];
+        var sumRmb = 0;
+        (s.items || []).forEach(function (it, i) {
+          var rmb = round2(toNum(it.totalRmb));
+          sumRmb = round2(sumRmb + rmb);
+          aoa.push([
+            lineDate(it.arrivedDate || s.createdAt) + '到貨',
+            String(it.orderNo || ''),
+            it.item || '',
+            toNum(it.amount) !== 0 ? toNum(it.amount) : '',
+            toNum(it.weight),
+            round2(toNum(it.shipRmb)),
+            rmb,
+            round2(toNum(it.twd)),
+            i + 1,
+            it.name || s.groupName
+          ]);
+        });
+        aoa.push(['', '', '', '', '', '', sumRmb, Math.round(toNum(s.totalTwd)), '', '合計']);
+        var wb = XLSX.utils.book_new();
+        var ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!cols'] = [{ wch: 10 }, { wch: 18 }, { wch: 16 }, { wch: 10 }, { wch: 8 }, { wch: 10 }, { wch: 12 }, { wch: 8 }, { wch: 6 }, { wch: 8 }];
+        XLSX.utils.book_append_sheet(wb, ws, '帳單明細');
+        XLSX.writeFile(wb, '集運帳單_' + s.groupName + '_' + s.batchName.replace(/[\\/:*?"<>|]/g, '_') + '.xlsx');
+        showToast('帳單 Excel 已下載');
+      }
+      function deleteSettlement(s) {
+        if (!confirm('確定刪除「' + s.groupName + '｜' + s.batchName + '」這張帳單？')) return;
+        settlements = settlements.filter(function (x) { return x.id !== s.id; });
+        persist(sb.from('settlements').delete().eq('id', s.id), '同步失敗：刪除帳單');
+        cacheSave();
+        renderAll();
+        showToast('已刪除帳單');
       }
 
       function nextBatchName() {
@@ -2153,7 +3205,7 @@
       }
 
       function backup() {
-        var data = { version: 2, exportedAt: Date.now(), batches: batches, records: records };
+        var data = { version: 3, exportedAt: Date.now(), batches: batches, records: records, settlements: settlements, billingGroups: billingGroups };
         var blob = new Blob(['\ufeff' + JSON.stringify(data, null, 2)], { type: 'application/json' });
         var a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -2179,7 +3231,9 @@
             });
             records = recs;
             batches = Array.isArray(data.batches) ? data.batches : [];
-            replaceAllRemote();
+            var hasSettlements = Array.isArray(data.settlements);
+            if (hasSettlements) settlements = data.settlements;
+            replaceAllRemote(hasSettlements);
             cacheSave();
             renderAll();
             showToast('匯入完成：' + records.length + ' 筆');
@@ -2907,7 +3961,7 @@
             if (toForecast.length) {
               return forecastDafaPackages(toForecast, toBackfill, pkgs.length, matched, updated, unmatched.length, newlyPushed);
             }
-            backfillDafaPackages(toBackfill, pkgs.length, matched, updated, unmatched.length, newlyPushed, 0, []);
+            return backfillDafaPackages(toBackfill, pkgs.length, matched, updated, unmatched.length, newlyPushed, 0, []);
           });
         }).catch(function (e) {
           dafaSetState('');
@@ -2934,76 +3988,80 @@
         var consolidated = [];
         function afterForecast(forecasted, failed, skipped) {
           dafaConsolidatedMade = applyDafaConsolidation(consolidated);
-          backfillDafaPackages(toBackfill, total, matched, updated, unmatchN, pushed, forecasted, failed, skipped);
+          return backfillDafaPackages(toBackfill, total, matched, updated, unmatchN, pushed, forecasted, failed, skipped);
         }
         if (!toForecast.length) {
-          afterForecast(0, [], 0);
-          return;
+          return afterForecast(0, [], 0);
         }
-        var forecasted = 0, failed = [], skipped = 0;
-        var i = 0;
-        function next() {
-          if (i >= toForecast.length) {
-            afterForecast(forecasted, failed, skipped);
-            return;
+        return new Promise(function (resolve) {
+          var forecasted = 0, failed = [], skipped = 0;
+          var i = 0;
+          function next() {
+            if (i >= toForecast.length) {
+              Promise.resolve(afterForecast(forecasted, failed, skipped)).then(resolve, resolve);
+              return;
+            }
+            var r = toForecast[i++];
+            dafaSetState('確認包裹在大發的狀態…（' + i + '/' + toForecast.length + '）');
+            dafaFindPackage(r.orderNo).then(function (pkg) {
+              // pkg=物件：大發任何狀態都已有此單號 → 不再重複帶入；若已被集運就放進系統批次
+              // pkg=null：查不到狀態 → 跳過，避免誤推
+              if (pkg === null) {
+                if (r.item) failed.push(r.orderNo + '：無法確認是否已在大發，已跳過');
+                next();
+                return;
+              }
+              if (pkg) {
+                if (DAFA_CONSOLIDATED[dafaPkgStatus(pkg)]) consolidated.push({ rec: r, pkg: pkg });
+                else skipped++;
+                next();
+                return;
+              }
+              if (!r.item) { next(); return; }
+              dafaSetState('預報包裹到大發…（' + i + '/' + toForecast.length + '）');
+              dafaPost('/member-package/save?untransfer=true', { param: [dafaForecastPayload(r)] })
+                .then(function (res) {
+                  forecasted++;
+                  if (res && res.data && res.data[0] && res.data[0].status === false) failed.push(r.orderNo);
+                  next();
+                }).catch(function (e) {
+                  failed.push(r.orderNo + '：' + e.message);
+                  next();
+                });
+            });
           }
-          var r = toForecast[i++];
-          dafaSetState('確認包裹在大發的狀態…（' + i + '/' + toForecast.length + '）');
-          dafaFindPackage(r.orderNo).then(function (pkg) {
-            // pkg=物件：大發任何狀態都已有此單號 → 不再重複帶入；若已被集運就放進系統批次
-            // pkg=null：查不到狀態 → 跳過，避免誤推
-            if (pkg === null) {
-              if (r.item) failed.push(r.orderNo + '：無法確認是否已在大發，已跳過');
-              next();
+          next();
+        });
+      }
+      function backfillDafaPackages(toBackfill, total, matched, updated, unmatchN, pushed, forecasted, failed, skipped) {
+        if (!toBackfill.length) {
+          finishDafaSync(total, matched, updated, unmatchN, pushed, forecasted, failed, 0, skipped || 0);
+          return Promise.resolve();
+        }
+        return new Promise(function (resolve) {
+          var backfilled = 0;
+          var j = 0;
+          function next() {
+            if (j >= toBackfill.length) {
+              finishDafaSync(total, matched, updated, unmatchN, pushed, forecasted, failed, backfilled, skipped || 0);
+              resolve();
               return;
             }
-            if (pkg) {
-              if (DAFA_CONSOLIDATED[dafaPkgStatus(pkg)]) consolidated.push({ rec: r, pkg: pkg });
-              else skipped++;
-              next();
-              return;
-            }
-            if (!r.item) { next(); return; }
-            dafaSetState('預報包裹到大發…（' + i + '/' + toForecast.length + '）');
-            dafaPost('/member-package/save?untransfer=true', { param: [dafaForecastPayload(r)] })
+            var item = toBackfill[j++];
+            var r = item.rec || item;
+            dafaSetState('補預報包裹到大發…（' + j + '/' + toBackfill.length + '）');
+            dafaPost('/member-package/save?untransfer=true', { param: [dafaForecastPayload(r, item.dafaRemark)] })
               .then(function (res) {
-                forecasted++;
+                backfilled++;
                 if (res && res.data && res.data[0] && res.data[0].status === false) failed.push(r.orderNo);
                 next();
               }).catch(function (e) {
                 failed.push(r.orderNo + '：' + e.message);
                 next();
               });
-          });
-        }
-        next();
-      }
-      function backfillDafaPackages(toBackfill, total, matched, updated, unmatchN, pushed, forecasted, failed, skipped) {
-        if (!toBackfill.length) {
-          finishDafaSync(total, matched, updated, unmatchN, pushed, forecasted, failed, 0, skipped || 0);
-          return;
-        }
-        var backfilled = 0;
-        var j = 0;
-        function next() {
-          if (j >= toBackfill.length) {
-            finishDafaSync(total, matched, updated, unmatchN, pushed, forecasted, failed, backfilled, skipped || 0);
-            return;
           }
-          var item = toBackfill[j++];
-          var r = item.rec || item;
-          dafaSetState('補預報包裹到大發…（' + j + '/' + toBackfill.length + '）');
-          dafaPost('/member-package/save?untransfer=true', { param: [dafaForecastPayload(r, item.dafaRemark)] })
-            .then(function (res) {
-              backfilled++;
-              if (res && res.data && res.data[0] && res.data[0].status === false) failed.push(r.orderNo);
-              next();
-            }).catch(function (e) {
-              failed.push(r.orderNo + '：' + e.message);
-              next();
-            });
-        }
-        next();
+          next();
+        });
       }
       function finishDafaSync(total, matched, updated, unmatchN, pushed, forecasted, failed, backfilled, skipped) {
         dafaSetState('');
@@ -3026,150 +4084,8 @@
         renderStats();
         renderRecords();
         renderBatches();
+        renderBilling();
         renderPending();
-      }
-
-      function baseUrl() {
-        var p = (location.pathname || '/').replace(/[^/]*$/, '');
-        var q = location.search && location.search.indexOf('tbimport=') >= 0 ? '' : '';
-        return location.origin + p + q;
-      }
-
-      function XHR_GET_SRC(path) {
-        return new Promise(function (resolve, reject) {
-          var x = new XMLHttpRequest();
-          x.open('GET', path, true);
-          x.onload = function () {
-            if (x.status >= 200 && x.status < 300) resolve(x.responseText);
-            else reject(new Error('HTTP ' + x.status));
-          };
-          x.onerror = function () { reject(new Error('無法讀取 ' + path)); };
-          x.send();
-        });
-      }
-
-      function downloadTbBookmarklet() {
-        var st = $('tbState');
-        if (st) st.textContent = '正在產生安裝頁…';
-        var done = function (src) {
-          var base = baseUrl();
-          var filled = src.split('__BASE__').join(base);
-          var html = [
-            '<!DOCTYPE html>',
-            '<html lang="zh-Hant"><head><meta charset="utf-8">',
-            '<meta name="viewport" content="width=device-width,initial-scale=1">',
-            '<title>安裝淘寶導入書籤</title>',
-            '<style>body{font-family:sans-serif;max-width:640px;margin:40px auto;padding:0 20px;color:#222;line-height:1.8}',
-            'h1{font-size:22px}.card{border:1px solid #ddd;border-radius:10px;padding:18px 20px;margin:16px 0;background:#fafafa}',
-            '.step{background:#eef2ff;border-left:4px solid #6366f1;padding:10px 14px;border-radius:6px;margin:10px 0}',
-            '.hl{color:#d33;font-weight:700}</style></head><body>',
-            '<h1>安裝淘寶導入書籤</h1>',
-            '<p>安裝後，你在淘寶已登入的瀏覽器中，隨時可在「我的訂單」頁一鍵導入訂單到集運系統。</p>',
-            '<div class="card"><b>① 把下面這個書籤拖到瀏覽器書籤列（或按右鍵加到書籤）</b>',
-            '<p style="margin:12px 0"><a id="bm" href="javascript:' + encodeURI(filled) + '" style="display:inline-block;background:#6366f1;color:#fff;padding:10px 22px;border-radius:8px;text-decoration:none;font-weight:600;cursor:grab">淘寶導入</a></p>',
-            '<p>如果拖曳無效，改為：按右鍵 → 加到書籤，或複製以下網址新增書籤。</p>',
-            '<p><input id="bmurl" readonly style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:11px"></p></div>',
-            '<div class="card"><b>② 使用方式</b>',
-            '<div class="step">1. 在瀏覽器登入淘寶（需要先登入淘寶帳號）</div>',
-            '<div class="step">2. 打開「我的訂單」頁（手機版訂單列表：<b>https://main.m.taobao.com/olist/index.html?tabCode=all</b>）</div>',
-            '<div class="step">3. 點書籤列上的「淘寶導入」</div>',
-            '<div class="step">4. 自動抓取後會跳回集運系統，導入的包裹會出現在「待認領包裹」</div></div>',
-            '<div class="card" style="background:#fff7ed;border-left:4px solid #f59e0b"><b>注意</b>',
-            '<ul style="margin:8px 0 4px;padding-left:20px">',
-            '<li>只支援仍顯示的訂單（抓目前訂單頁的訂單）。</li>',
-            '<li>訂單需已產生快遞單號（賣家已發貨）才會帶入。</li>',
-            '<li>導入的包裹單號用淘寶訂單號，認領時補上姓名即可。</li>',
-            '<li>如訂單頁尚未登入或登入過期，會顯示提示。</li></ul></div>',
-            '<script>var a=document.getElementById(\'bm\');var i=document.getElementById(\'bmurl\');i.value=a.href;i.addEventListener(\'click\',function(){i.select();document.execCommand(\'copy\');});</scr' + 'ipt>',
-            '</body></html>'
-          ].join('\n');
-          var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement('a');
-          a.href = url;
-          a.download = 'taobao-import.html';
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
-          if (st) st.textContent = '已產生 taobao-import.html，請開啟後依說明安裝書籤';
-        };
-        var fail = function (err) {
-          if (st) st.textContent = '失敗：' + (err && err.message ? err.message : err);
-          showToast('產生淘寶導入安裝頁失敗');
-        };
-        if (typeof XHR_GET_SRC === 'function') {
-          XHR_GET_SRC('tb-bookmarklet.js').then(done, fail);
-        } else {
-          fetch('tb-bookmarklet.js', { cache: 'no-store' }).then(function (r) {
-            if (!r.ok) throw new Error('找不到 tb-bookmarklet.js（HTTP ' + r.status + '）');
-            return r.text();
-          }).then(done, fail);
-        }
-      }
-
-      function readTbImportParam() {
-        try {
-          var q = location.search || '';
-          var m = q.match(/[?&]tbimport=([^&]+)/);
-          if (!m) return null;
-          var b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
-          while (b64.length % 4) b64 += '=';
-          var raw = decodeURIComponent(escape(atob(b64)));
-          var list = JSON.parse(raw);
-          if (!Array.isArray(list)) return null;
-          return list;
-        } catch (e) {
-          return null;
-        }
-      }
-
-      function importTbOrders(list) {
-        if (!list || !list.length) return;
-        if (!isAdmin()) {
-          showToast('僅管理者可使用淘寶導入');
-          return;
-        }
-        var userName = currentUser ? currentUser.name : '';
-        if (!userName) {
-          showToast('請先登入後再導入淘寶包裹');
-          return;
-        }
-        var existing = {};
-        records.forEach(function (r) { existing[r.orderNo] = true; });
-        var added = 0, skipped = 0, noWb = 0;
-        list.forEach(function (p) {
-          var waybillNo = String(p.waybillNo || '').trim();
-          if (!waybillNo) { noWb++; return; }
-          if (existing[waybillNo]) { skipped++; return; }
-          var rec = {
-            id: 'p' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-            time: Date.now(),
-            name: userName,
-            orderNo: waybillNo,
-            item: String(p.itemName || '').slice(0, 10),
-            amount: p.itemPrice != null ? String(p.itemPrice) : '',
-            batchId: null,
-            arrived: false,
-            weight: null,
-            arrivedDate: null,
-            remark: (p.shopName ? '淘寶導入：' + p.shopName : '淘寶導入') + (p.orderNo ? '　訂單 ' + p.orderNo : '')
-          };
-          records.push(rec);
-          if (sb) persist(sb.from('records').insert([recRow(rec)]), '同步失敗：導入淘寶訂單');
-          existing[waybillNo] = true;
-          added++;
-        });
-        cacheSave();
-        renderAll();
-        if (added) {
-          var msg = '已導入 ' + added + ' 筆包裹到你的包裹列表';
-          if (skipped) msg += '；跳過 ' + skipped + ' 筆系統已有';
-          if (noWb) msg += '；' + noWb + ' 筆無物流單號未帶入';
-          showToast(msg);
-          switchTab('register');
-        } else {
-          showToast('沒有可導入的新包裹（物流單號皆已存在或無物流單號）');
-        }
       }
 
       function bulkAddFromPaste() {
@@ -3216,18 +4132,6 @@
         var msg = '已建立 ' + added + ' 筆包裹';
         if (skipped) msg += '；跳過 ' + skipped + ' 筆已存在';
         showToast(msg);
-      }
-
-      function copyTbMobileCode() {
-        var el = $('tbMobileCode');
-        if (!el) return;
-        el.select();
-        var ok = false;
-        try { ok = document.execCommand('copy'); } catch (e) {}
-        if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(el.value);
-        }
-        showToast('已複製手機導入碼，貼到 Firefox 網址列即可');
       }
 
       function init() {
@@ -3284,9 +4188,6 @@
           $('bulkError').textContent = '';
         });
 
-        var btnTbMobileCopy = $('btnTbMobileCopy');
-        if (btnTbMobileCopy) btnTbMobileCopy.addEventListener('click', copyTbMobileCode);
-
         $('btnCreateBatch').addEventListener('click', createBatchFromSelected);
 
         $('selectAll').addEventListener('change', function (e) {
@@ -3329,8 +4230,12 @@
         var btnDafaSync = $('btnDafaSync');
         if (btnDafaSync) btnDafaSync.addEventListener('click', syncDafa);
 
-        var btnTbSetup = $('btnTbSetup');
-        if (btnTbSetup) btnTbSetup.addEventListener('click', downloadTbBookmarklet);
+        document.querySelectorAll('[data-zero]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var inp = $(b.dataset.zero);
+            if (inp) { inp.value = '0'; inp.focus(); }
+          });
+        });
 
         var lbClose = $('lbClose');
         if (lbClose) lbClose.addEventListener('click', closeLightbox);
@@ -3344,9 +4249,40 @@
           var el = $(id);
           if (el) el.addEventListener('input', function () {
             var s = toNum($('lineRateShip').value), f = toNum($('lineRateFx').value);
-            if (s > 0) lineShipRate = s;
-            if (f > 0) lineFxRate = f;
+            saveRatesSetting(s, f);
             if (lineCurrentBid && $('lineOverlay').style.display !== 'none') renderLineBody();
+          });
+        });
+        ['settleRateShip', 'settleRateFx'].forEach(function (id) {
+          var el = $(id);
+          if (el) el.addEventListener('input', function () { renderSettlePreview(); });
+        });
+        if ($('settleOnlyArrived')) $('settleOnlyArrived').addEventListener('change', renderSettlePreview);
+        if ($('btnSettleConfirm')) $('btnSettleConfirm').addEventListener('click', confirmSettle);
+        if ($('paymentForm')) $('paymentForm').addEventListener('submit', savePayment);
+        if ($('payStatus')) $('payStatus').addEventListener('change', function () {
+          var st = $('payStatus').value;
+          var s = settlements.find(function (x) { return x.id === paymentTargetId; });
+          if (st === 'paid' && s) {
+            if (!$('payAmount').value.trim()) $('payAmount').value = Math.round(toNum(s.totalTwd));
+            if (!$('payDate').value.trim()) $('payDate').value = fmtTime(Date.now()).slice(0, 10);
+          } else if (st === 'unpaid') {
+            $('payAmount').value = '';
+            $('payDate').value = '';
+          }
+        });
+        if ($('extraItemForm')) $('extraItemForm').addEventListener('submit', saveExtraItem);
+        if ($('btnNewManualBill')) $('btnNewManualBill').addEventListener('click', openManualBillModal);
+        if ($('manualBillForm')) $('manualBillForm').addEventListener('submit', saveManualBill);
+        if ($('btnGroupConfig')) $('btnGroupConfig').addEventListener('click', openGroupConfigModal);
+        if ($('btnGroupSave')) $('btnGroupSave').addEventListener('click', saveGroupConfig);
+        if ($('btnBillModeDetail')) $('btnBillModeDetail').addEventListener('click', function () { billLineMode = 'detail'; renderBillLineModal(); });
+        if ($('btnBillModeSimple')) $('btnBillModeSimple').addEventListener('click', function () { billLineMode = 'simple'; renderBillLineModal(); });
+        if ($('btnBillLineCopy')) $('btnBillLineCopy').addEventListener('click', function () { copyLineText($('billLineText').textContent || ''); });
+        document.querySelectorAll('#billingStatusFilters [data-bstatus]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            billingStatusFilter = b.dataset.bstatus;
+            renderBilling();
           });
         });
         $('imgLightbox').addEventListener('click', function (e) {
@@ -3409,10 +4345,11 @@
         document.addEventListener('keydown', function (e) {
           if (e.key !== 'Escape') return;
           if ($('imgLightbox').style.display !== 'none') { closeLightbox(); return; }
-          var ids = ['pwOverlay', 'editOverlay', 'claimOverlay', 'noticeOverlay', 'lineOverlay'];
+          var ids = ['extraItemOverlay', 'paymentOverlay', 'billLineOverlay', 'groupConfigOverlay', 'manualBillOverlay', 'settleOverlay', 'pwOverlay', 'editOverlay', 'claimOverlay', 'noticeOverlay', 'lineOverlay'];
           for (var i = 0; i < ids.length; i++) {
-            if ($(ids[i]).style.display !== 'none') {
-              if (ids[i] === 'editOverlay') closeEditModal(); else $(ids[i]).style.display = 'none';
+            var el = $(ids[i]);
+            if (el && el.style.display !== 'none') {
+              if (ids[i] === 'editOverlay') closeEditModal(); else el.style.display = 'none';
               return;
             }
           }
@@ -3483,14 +4420,13 @@
         var c = cacheLoad();
         records = (c && Array.isArray(c.records)) ? c.records : SEED_RECORDS.map(seedMap);
         batches = (c && Array.isArray(c.batches)) ? c.batches : [];
+        if (c && Array.isArray(c.settlements)) settlements = c.settlements;
+        if (c && c.billingGroups && typeof c.billingGroups === 'object') billingGroups = c.billingGroups;
+        if (c && c.shipRate > 0) lineShipRate = c.shipRate;
+        if (c && c.fxRate > 0) lineFxRate = c.fxRate;
         if (c && typeof c.notice === 'string') noticeText = c.notice;
         renderAll();
         renderUserBar();
-
-        var tbList = readTbImportParam();
-        if (tbList) {
-          setTimeout(function () { importTbOrders(tbList); }, 400);
-        }
 
         if (currentUser) {
           renderUserBar();
