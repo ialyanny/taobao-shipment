@@ -58,6 +58,7 @@
   - Bug 修正：`syncDafa` 改回傳 Promise 避免按鈕提早解鎖、`applyData` 自動回填大發帳密欄、`openLineShare` 無到貨包裹不開空視窗、海快單價/匯率存 `settings`（預設 `10`/`5`）、修正台幣合計尾差、`renderRecords` 同步 `#selectAll` 狀態、金額欄新增親情卡說明與「自付（填 0）」鈕、清理殘留「淘寶訂單導入」卡片與 `sw.js`（v14）
   - **LINE 請款三模式升級**（2026-11-28）：「LINE 請款」支援 ① 清爽分段純文字（含品項、單號、運費、親情卡、台幣與合併人名）、② Canvas 一鍵產生 PNG 帳單明細圖片（複製圖片／分享圖片／下載 PNG）、③ LINE LIFF `shareTargetPicker` 原生 Flex Message 卡片（於「帳務結算 → LINE Flex 設定」填寫 `settings.line_liff_id` 即可啟用，附 5 步驟申請說明）
   - **淘寶截圖 AI 辨識＋智慧貼上＋電腦版 Chrome 擴充**（2026-11-28）：新增 `supabase-migration-vision-import.sql`（`app_secrets` 私密金鑰表 + `app_vision_status` / `app_set_vision_config` / `app_get_vision_config` RPC）；開放全體登入家人在「登錄包裹」直接上傳多張淘寶 App 截圖由 AI（Groq `qwen/qwen3.8-27b` 或 Gemini）辨識單號／品項／金額，或用智慧貼上解析，進入「匯入確認表」核對並一鍵切換自付 0／親情卡；另提供免上架的 `chrome-extension/` 電腦版 Chrome 擴充小工具資料夾（抓取訂單後以 `?tbimport=` 跳回確認表）；`sw.js` → v15
+  - **LINE LIFF Flex PWA 跳轉循環修復**（2026-12-02）：iOS PWA 與 Safari 儲存隔離導致 `liff.login()` 後掉回 Safari 無法完成；改為 PWA 模式點擊傳送直接導向 `https://liff.line.me/<liffId>?flexbill=<id>` 喚起 LINE 內開啟；外部瀏覽器則用 `sessionStorage`＋`liffCleanUrl()` 避免循環，回跳 `?code=` 時自動 `liff.init()` 並重開請款視窗顯示持續狀態／錯誤訊息；`sw.js` → v16
 
 ## 待辦 🚧
 
@@ -72,7 +73,7 @@
 ## 資料夾結構
 
 - `index.html`：主系統（單檔 PWA，含帳務結算與轉帳追蹤；包裹申報為單一表單＋手機貼單號，無淘寶書籤導入）
-- `sw.js`：Service Worker（v15）
+- `sw.js`：Service Worker（v16）
 - `supabase-migration-vision-import.sql`：AI 截圖辨識私密金鑰表（`app_secrets`）與 RPC
 - `chrome-extension/`：電腦版 Chrome / Edge 擴充套件（抓取淘寶訂單帶入確認表）
 - `supabase-migration-settlements.sql`：帳務結算與收款追蹤資料表（`settlements`）

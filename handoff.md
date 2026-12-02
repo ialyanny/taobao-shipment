@@ -36,7 +36,10 @@
   - 開放全體登入家人在「登錄包裹」使用多張淘寶截圖 AI 辨識（Groq / Gemini）、智慧文字貼上，並經「匯入確認表」核對單號／品項／親情卡（含一鍵設為自付 0 與 19 碼訂單編號防呆警告）
   - 後台管理新增「AI 截圖辨識設定」卡片（管理員更新／清除金鑰與模型）
   - 新增 `chrome-extension/` 免上架電腦版擴充套件資料夾，抓取淘寶已發貨訂單後導回系統確認表
-  - `sw.js` 升至 `v15`
+  - `sw.js` 升至 `v16`
+- **LINE LIFF Flex PWA 跳轉修復（2026-12-02）**：
+  - iOS/Android 主畫面 PWA 直接導向 `https://liff.line.me/<liffId>?flexbill=<id>` 喚起 LINE 內開啟並自動彈出請款視窗
+  - 外部瀏覽器登入以 `liffCleanUrl()` 與 `sessionStorage` 記住帳單，回跳 `?code=` 自動完成 `liff.init()` 並重開請款視窗，不再重複跳去 LINE 循環；新增 `#billFlexStatus` 持久狀態顯示
 
 ## 🚦 上線順序（重要）
 
