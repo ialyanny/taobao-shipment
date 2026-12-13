@@ -81,7 +81,7 @@
 
 ## 待辦 🚧
 
-- [ ] 請管理員至 Supabase SQL Editor 執行一次 `supabase-migration-security-and-indexes.sql`（執行後即完成大發帳密私密化搬移與 `records.order_no` 唯一索引）
+- [x] 已於 Supabase SQL Editor 執行 `supabase-migration-security-and-indexes.sql`（2026-12-13 實測確認：`public.settings` 已無 `dafa_user`/`dafa_pass`、`app_secrets` 匿名直連 HTTP 401 封鎖、`app_get_dafa_config` RPC 與 `records.order_no` 唯一索引已生效）
 - [ ] **安全性（後續進階）**：`records`／`batches`／`settings`／`settlements` 讀取與寫入目前仍為 anon RLS（方便前端直連與 Realtime）；若未來需完全封鎖外部 anon 寫入，可將資料表寫入全面改走帶 `p_token` 的 RPC
 - [ ] 舊密碼與大發帳密曾出現在公開 repo 早期歷史中：家人登入後各自「修改密碼」；大發密碼建議到大發網站更換後在系統「儲存帳號」
 

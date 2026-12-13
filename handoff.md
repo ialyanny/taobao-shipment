@@ -39,7 +39,7 @@
 
 ## ➡️ 下一步待辦
 
-1. **請使用者在 Supabase SQL Editor 執行一次 `supabase-migration-security-and-indexes.sql`**（一鍵將大發帳密移入 `app_secrets` 並建立 `order_no` 唯一索引；未執行前系統亦完全正常運作）。
+1. **`supabase-migration-security-and-indexes.sql` 已於 2026-12-13 執行並驗證生效**（`dafa_user`/`dafa_pass` 已自公開 `settings` 移除並鎖入 `app_secrets`、`records.order_no` 唯一索引已建立）。
 2. 若 Chrome 瀏覽器先前有載入 `chrome-extension/`，因 `C:\Opencode\淘寶集運管理系統` 已建立 Junction 指向 `G:\我的雲端硬碟\2027 Antigravity\淘寶集運管理系統`，原路徑可無縫沿用；若在另一台有掛載 Google 雲端硬碟的電腦，可直接從 `G:\我的雲端硬碟\2027 Antigravity\淘寶集運管理系統\chrome-extension` 載入擴充套件。
 
 ## 🕐 最後更新
