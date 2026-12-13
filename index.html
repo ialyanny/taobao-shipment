@@ -74,7 +74,7 @@
     .field { margin-bottom: 20px; }
     .field label { display: block; font-size: 16px; font-weight: 500; margin-bottom: 8px; }
     .required { color: var(--error); margin-left: 4px; }
-    input[type="text"], input[type="password"], select {
+    input[type="text"], input[type="password"], input[type="search"], select {
       width: 100%;
       padding: 12px 14px;
       font-size: 16px;
@@ -84,7 +84,7 @@
       background: #fff;
       transition: border .15s, box-shadow .15s;
     }
-    input[type="text"]:focus, input[type="password"]:focus, select:focus {
+    input[type="text"]:focus, input[type="password"]:focus, input[type="search"]:focus, select:focus {
       border-color: var(--primary);
       box-shadow: 0 0 0 2px rgba(103, 58, 183, .25);
     }
@@ -176,6 +176,17 @@
     }
     .filter-btn:hover { background: #f3f0f8; }
     .filter-btn.active { background: #ede7f6; border-color: var(--primary); font-weight: 600; color: var(--primary-dark); }
+    input[type="search"].search-input {
+      width: 240px;
+      max-width: 100%;
+      padding: 6px 12px;
+      font-size: 14px;
+      border-radius: 20px;
+      margin-left: auto;
+    }
+    @media (max-width: 640px) {
+      input[type="search"].search-input { width: 100%; margin-left: 0; margin-top: 4px; }
+    }
 
     .batch-card {
       border: 1px solid var(--border);
@@ -217,16 +228,26 @@
       gap: 10px;
       padding: 8px 10px;
       border-bottom: 1px solid var(--border);
-      cursor: pointer;
       font-size: 14px;
+      flex-wrap: wrap;
     }
     .batch-row:hover { background: #faf8ff; }
     .batch-row.arrived { background: #f2f9f4; }
+    .batch-row-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1 1 240px;
+      min-width: 0;
+      cursor: pointer;
+    }
     .batch-row input[type="checkbox"] { accent-color: var(--green); width: 16px; height: 16px; flex: none; }
     .row-order { font-family: Consolas, "Courier New", monospace; font-weight: 600; white-space: nowrap; }
-    .row-item { flex: 1 1 auto; color: var(--text); }
+    .row-item { flex: 1 1 auto; color: var(--text); word-break: break-word; }
     .row-amount { color: var(--muted); white-space: nowrap; }
     .row-mark { color: var(--green); font-weight: 700; white-space: nowrap; }
+    .btn-kick { padding: 3px 9px; font-size: 12px; color: var(--muted); flex: none; }
+    .btn-kick:hover { color: var(--error); border-color: #f6c6c0; background: #fdedec; }
     .batch-add { display: flex; gap: 6px; margin-top: 12px; }
     .batch-add select { flex: 1 1 auto; width: auto; padding: 8px 10px; font-size: 13px; }
     .mono { font-family: Consolas, "Courier New", monospace; }
@@ -855,7 +876,7 @@
         <strong>5 步驟取得免費 LIFF ID：</strong>
         <ol>
           <li>用 LINE 帳號登入 <a href="https://developers.line.biz/console/" target="_blank" rel="noopener">LINE Developers Console</a>，建立一個 Provider 與 <b>LINE Login</b> Channel。</li>
-          <li>進到 Channel 的 <b>LIFF</b> 分頁 → Add（Size 選 Full）。</li>
+          <li>進到 Channel 的 <b>LIFF</b> 分頁 → Add（Size 建議選 <b>Tall</b>，避免 iPhone 頂部擋住左上角關閉鈕）。</li>
           <li><b>Endpoint URL</b> 填入：<code style="word-break:break-all;">https://ialyanny.github.io/taobao-shipment/</code></li>
           <li>Scopes 勾選 <code>openid</code>、<code>profile</code>，並開啟下方的 <b>Share Target Picker</b>。</li>
           <li>複製產生的 <b>LIFF ID</b>（格式如 <code>1234567890-AbCdEfGh</code>）貼到下方儲存即可。</li>
@@ -995,6 +1016,14 @@
             <span style="font-size:14px;margin-right:8px;">篩選姓名：</span>
             <div id="recordFilters" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
           </div>
+          <div class="filter-row" id="recordStatusRow">
+            <span style="font-size:14px;margin-right:6px;">包裹狀態：</span>
+            <button type="button" class="filter-btn active" data-rstatus="all">全部</button>
+            <button type="button" class="filter-btn" data-rstatus="unbatched">未集運</button>
+            <button type="button" class="filter-btn" data-rstatus="shipping">集運中</button>
+            <button type="button" class="filter-btn" data-rstatus="arrived">已到貨</button>
+            <input type="search" id="recordSearchInput" class="search-input" placeholder="🔍 搜尋單號、品項、備註或姓名…" autocomplete="off">
+          </div>
           <div class="summary-line">
             顯示 <b id="recordCount">0</b> 筆　｜　金額 <b id="recordAmount">0</b> 元
             <span id="selectedSummary">　｜　已勾選 <b id="selectedCount">0</b> 筆</span>
@@ -1027,7 +1056,6 @@
               匯入包裹資料 (重量/到貨)
               <input type="file" id="importXlsx" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" style="display:none;">
             </label>
-            <button type="button" class="btn-green" id="btnPushPending">推播未登錄包裹</button>
             <button type="button" class="btn-danger" id="btnResetAllArrived" style="border-color:#f6c6c0;">全部退回待集運</button>
           </div>
           <div id="importResult"></div>
@@ -1072,6 +1100,7 @@
             <button type="button" class="filter-btn active" data-bstatus="all">全部</button>
             <button type="button" class="filter-btn" data-bstatus="unpaid">未轉帳 / 未結清</button>
             <button type="button" class="filter-btn" data-bstatus="paid">已轉帳</button>
+            <input type="search" id="billingSearchInput" class="search-input" placeholder="🔍 搜尋批次、對象、單號、品項或備註…" autocomplete="off">
           </div>
           <div class="filter-row" id="billingGroupFilterRow" style="display:none;">
             <span style="font-size:14px;margin-right:6px;">篩選對象：</span>
@@ -1156,13 +1185,7 @@
       var DEFAULT_NAMES = ['俊賢', '榮吉', '小惠', 'Hebe', '弟', '妹', '育源', '武昌', '曉君'];
       var staff = [];        // [{ name, hasPassword }]，登入畫面與姓名按鈕用
       var staffAdmin = [];   // 後台管理用的完整清單（管理員才拿得到）
-      var PENDING_PACKAGES = [
-        { orderNo: 'YT7634938001060', weight: 0.24, arrivedDate: 1785175739000, remark: '昌' },
-        { orderNo: '773433868685447', weight: 0.26, arrivedDate: 1785367482000, remark: '昌' },
-        { orderNo: '435285812093331', weight: 0.60, arrivedDate: 1785284777000, remark: '昌' },
-        { orderNo: '79023982071885', weight: 0.06, arrivedDate: 1786149126000, remark: '俊賢' }
-      ];
-      var SEED_RECORDS = [{"time":1784319875000,"name":"弟","orderNo":"435272535982156","item":"褲子","amount":"0"},{"time":1783189726000,"name":"俊賢","orderNo":"79016123773267","item":"座椅靠背","amount":"47.62"},{"time":1783550938000,"name":"俊賢","orderNo":"79016123773267","item":"座椅靠","amount":"47.62"},{"time":1784296380000,"name":"榮吉","orderNo":"9822789936997","item":"衣物除味噴霧","amount":"0"},{"time":1782723847000,"name":"俊賢","orderNo":"YT7629416487634","item":"轉接頭","amount":"4.59"},{"time":1783292462000,"name":"俊賢","orderNo":"79014568353156","item":"強力磁鐵","amount":"1.89元"},{"time":1783337040000,"name":"榮吉","orderNo":"773430298305689","item":"眼線筆","amount":"0"},{"time":1783873464000,"name":"榮吉","orderNo":"435266561020411","item":"67W快充線","amount":"0"},{"time":1783952041000,"name":"榮吉","orderNo":"JT3170121905771","item":"測電筆","amount":"0"},{"time":1783897780000,"name":"俊賢","orderNo":"YT7631445333130","item":"收納盒","amount":"2.01元"},{"time":1784207750000,"name":"榮吉","orderNo":"9822779604858","item":"定妝噴霧","amount":"0"},{"time":1782228397000,"name":"俊賢","orderNo":"773426545571792","item":"陶瓷蒸籠","amount":"24.3元"},{"time":1782235638000,"name":"俊賢","orderNo":"79014009539615","item":"冰霸杯","amount":"18.82"},{"time":1782286450000,"name":"俊賢","orderNo":"79116507025694","item":"藍芽接收器","amount":"42.9"},{"time":1782286492000,"name":"俊賢","orderNo":"YT8879717510828","item":"轉接頭","amount":"13.5"},{"time":1782338541000,"name":"弟","orderNo":"773427544569349","item":"保護貼","amount":"14.35"},{"time":1784484941000,"name":"榮吉","orderNo":"435276290900047","item":"吃瓜神器","amount":"0"},{"time":1782513459000,"name":"俊賢","orderNo":"79014568353156","item":"強力磁鐵","amount":"5元"},{"time":1783189778000,"name":"俊賢","orderNo":"73600478536863","item":"手機殼","amount":"100.28"},{"time":1783189941000,"name":"俊賢","orderNo":"79116507025694","item":"藍芽接收器","amount":"42.9"},{"time":1783189819000,"name":"俊賢","orderNo":"YT7629416487634","item":"轉接頭","amount":"4.59"},{"time":1783189886000,"name":"俊賢","orderNo":"YT8880636814779","item":"雨傘","amount":"11.06"},{"time":1784319898000,"name":"弟","orderNo":"YT7633193521247","item":"褲子1","amount":"0"},{"time":1784319956000,"name":"弟","orderNo":"773431765309218","item":"玻璃貼","amount":"0"},{"time":1784320053000,"name":"弟","orderNo":"773431758134690","item":"玻璃貼1","amount":"0"},{"time":1784320081000,"name":"弟","orderNo":"YT7632896479356","item":"充電器","amount":"0"},{"time":1784320106000,"name":"弟","orderNo":"79018899130936","item":"充電器1","amount":"0"},{"time":1784320129000,"name":"弟","orderNo":"YT7632898574570","item":"充電線","amount":"0"},{"time":1784737218000,"name":"Hebe","orderNo":"YT0057803917151","item":"衣服","amount":"100"},{"time":1785111442000,"name":"榮吉","orderNo":"JT3171664587193","item":"電競指套","amount":"0"},{"time":1785278413000,"name":"Hebe","orderNo":"770335249124628","item":"衣服","amount":"100"},{"time":1785332469000,"name":"俊賢","orderNo":"9822835052492","item":"香薰","amount":"0.99"},{"time":1785332515000,"name":"俊賢","orderNo":"79020255221536","item":"藍芽接收器","amount":"11.04"},{"time":1785332590000,"name":"俊賢","orderNo":"79020305825655","item":"藍芽音頻接收器","amount":"28.84"},{"time":1785332657000,"name":"俊賢","orderNo":"JT3170599843390","item":"耳機轉接線","amount":"7.69"},{"time":1783884033000,"name":"榮吉","orderNo":"JT3170097566028","item":"去污膏","amount":"0"},{"time":1785481461000,"name":"弟","orderNo":"SF5112962902449","item":"保護套","amount":"0"},{"time":1785481487000,"name":"弟","orderNo":"79021580267193","item":"充電線","amount":"0"},{"time":1785665628000,"name":"榮吉","orderNo":"79022871145996","item":"拼豆補充包","amount":"0"},{"time":1785667688000,"name":"榮吉","orderNo":"773434710903862","item":"藍芽耳機","amount":"0"},{"time":1785695129000,"name":"榮吉","orderNo":"9822899066964","item":"耳塞","amount":"0"},{"time":1785695178000,"name":"榮吉","orderNo":"435295643351172","item":"耳洞清潔器","amount":"0"},{"time":1784635685000,"name":"榮吉","orderNo":"JT3171090028762","item":"外出背包","amount":"0"},{"time":1784660978000,"name":"榮吉","orderNo":"9822818624350","item":"香氛","amount":"0"},{"time":1785749782000,"name":"俊賢","orderNo":"79127598165487","item":"頭盔耳機","amount":"57.34"},{"time":1785749845000,"name":"俊賢","orderNo":"JT5506335502948","item":"麥克風","amount":"5.4"},{"time":1785749959000,"name":"俊賢","orderNo":"79020305825655","item":"藍芽音頻接收器","amount":"28.84"},{"time":1785750016000,"name":"俊賢","orderNo":"79020255221536","item":"5.3音頻接收器","amount":"11.04"},{"time":1785760133000,"name":"Hebe","orderNo":"79022917754324","item":"衣服","amount":"100"},{"time":1785777651000,"name":"榮吉","orderNo":"773434828480463","item":"美甲磁鐵棒","amount":"0"},{"time":1785777702000,"name":"榮吉","orderNo":"9822904532251","item":"拼豆筆","amount":"0"},{"time":1785795133000,"name":"俊賢","orderNo":"JT5511428018522","item":"雨衣","amount":"11.97"},{"time":1785795199000,"name":"俊賢","orderNo":"JT5511585053529","item":"外套","amount":"13.8"},{"time":1785795261000,"name":"俊賢","orderNo":"JT5511614179773","item":"藍芽接收器","amount":"24.04"},{"time":1785835977000,"name":"榮吉","orderNo":"YT7636433267767","item":"拼豆針","amount":"0"},{"time":1785836009000,"name":"榮吉","orderNo":"773434948184628","item":"刮鬍刀","amount":"0"},{"time":1785837467000,"name":"榮吉","orderNo":"9822909716382","item":"圖釘1","amount":"0"},{"time":1785837541000,"name":"榮吉","orderNo":"773434976323581","item":"圖釘2","amount":"0"}];
+      var ignoredPendingNos = {}; // 管理員從待認領手動刪除／略過的單號（避免已入倉無主件重複跳出）
 
       var sb = null;
       var records = [];
@@ -1173,10 +1196,12 @@
       var billingGroups = Object.assign({}, DEFAULT_BILLING_GROUPS);
       var billingStatusFilter = 'all';
       var billingGroupFilter = 'all';
+      var billingSearchQuery = '';
       var billingExpanded = {};
       var noticeText = '廈門海快專線集運倉無法運送食品。\n11 公斤以上才會集運，每公斤 8 元人民幣，包稅 10 元人民幣。';
       var dafaUser = '';
       var dafaPass = '';
+      var dafaSecretLoaded = false;
       var lineLiffId = '';
       var DAFA_BASE = 'https://df.omszt.com/siteapi/collectionSite/mall';
       var DAFA_SHOP_ID = '896115513910222848';
@@ -1184,6 +1209,8 @@
       var dafaToken = null;
       var currentTab = 'register';
       var currentFilter = 'all';
+      var recordStatusFilter = 'all';
+      var recordSearchQuery = '';
       var selected = {};
       var syncTimer = 0;
       var currentUser = null;
@@ -1352,7 +1379,8 @@
             shipRate: lineShipRate,
             fxRate: lineFxRate,
             lineLiffId: lineLiffId,
-            notice: noticeText
+            notice: noticeText,
+            ignoredPendingNos: ignoredPendingNos
           }));
         } catch (e) {}
       }
@@ -1362,8 +1390,17 @@
           return raw ? JSON.parse(raw) : null;
         } catch (e) { return null; }
       }
-      function seedMap(r, i) {
-        return { id: 's' + i, time: r.time, name: r.name, orderNo: String(r.orderNo), item: r.item, amount: String(r.amount), batchId: null, arrived: false };
+      function saveIgnoredPendingNos() {
+        cacheSave();
+        if (!sb || !isAdmin()) return;
+        var arr = Object.keys(ignoredPendingNos).filter(function (k) { return !!ignoredPendingNos[k]; });
+        persist(sb.from('settings').upsert({ key: 'ignored_pending_nos', value: JSON.stringify(arr) }, { onConflict: 'key' }), '同步失敗：待認領略過清單');
+      }
+      function unignorePendingNo(no) {
+        var k = String(no || '').trim();
+        if (!k || !ignoredPendingNos[k]) return;
+        delete ignoredPendingNos[k];
+        saveIgnoredPendingNos();
       }
       function setSync(mode) {
         var el = $('syncStatus');
@@ -1379,13 +1416,34 @@
           if (res && res.error) showToast((failMsg || '同步失敗') + '：' + res.error.message);
         }).catch(function () { showToast(failMsg || '同步失敗'); });
       }
+      // 分頁並依時間倒序讀取資料表，避免 Supabase 預設 1,000 筆上限截斷最新包裹或歷史帳單
+      function fetchTableOrdered(table, orderCol) {
+        var pageSize = 1000;
+        var all = [];
+        function loadPage(from) {
+          var q = sb.from(table).select('*');
+          var supportsRange = !!(q && typeof q.order === 'function' && typeof q.range === 'function');
+          if (q && typeof q.order === 'function' && orderCol) q = q.order(orderCol, { ascending: false });
+          if (supportsRange) q = q.range(from, from + pageSize - 1);
+          return Promise.resolve(q).then(function (res) {
+            if (!res || res.error) return res;
+            var chunk = res.data || [];
+            all = all.concat(chunk);
+            if (supportsRange && chunk.length === pageSize && from < 20000) {
+              return loadPage(from + pageSize);
+            }
+            return { data: all, error: null };
+          });
+        }
+        return loadPage(0);
+      }
       // 四張表同時抓；若 settlements 尚未建立則降級為空陣列不影響主功能
       function fetchAll() {
         var settingsP = Promise.resolve(sb.from('settings').select('*')).catch(function () { return { error: true }; });
-        var settlementsP = Promise.resolve(sb.from('settlements').select('*')).catch(function (e) { return { error: e || true }; });
+        var settlementsP = fetchTableOrdered('settlements', 'created_at').catch(function (e) { return { error: e || true }; });
         return Promise.all([
-          sb.from('records').select('*'),
-          sb.from('batches').select('*'),
+          fetchTableOrdered('records', 'time'),
+          fetchTableOrdered('batches', 'created_at'),
           settingsP,
           settlementsP
         ]).then(function (res) {
@@ -1405,13 +1463,6 @@
           return d;
         });
       }
-      function seedShared() {
-        var rows = SEED_RECORDS.map(seedMap).map(recRow);
-        if (!rows.length) return Promise.resolve();
-        return sb.from('records').upsert(rows, { onConflict: 'id' }).then(function (res) {
-          if (res.error) throw res.error;
-        });
-      }
       // 每 15 秒輪詢＋即時通知都會呼叫這裡。資料沒變就不重畫（避免畫面閃動、捲動跳回），
       // 使用者正在輸入時先不重畫（避免打到一半的備註被蓋掉），離開輸入框後再補畫。
       var lastDataSig = '';
@@ -1427,7 +1478,8 @@
             d.settings && d.settings.billing_groups,
             d.settings && d.settings.billing_ship_rate,
             d.settings && d.settings.billing_fx_rate,
-            d.settings && d.settings.line_liff_id
+            d.settings && d.settings.line_liff_id,
+            d.settings && d.settings.ignored_pending_nos
           ]);
         } catch (e) { return String(Math.random()); }
       }
@@ -1451,13 +1503,20 @@
         if (Array.isArray(d.settlements)) settlements = d.settlements;
         if (d.settings) {
           if (d.settings.notice) noticeText = d.settings.notice;
-          if (d.settings.dafa_user != null) {
-            dafaUser = d.settings.dafa_user;
-            if ($('dafaUser') && document.activeElement !== $('dafaUser')) $('dafaUser').value = dafaUser;
-          }
-          if (d.settings.dafa_pass != null) {
-            dafaPass = d.settings.dafa_pass;
-            if ($('dafaPass') && document.activeElement !== $('dafaPass')) $('dafaPass').value = dafaPass;
+          if (isAdmin()) {
+            if (!dafaSecretLoaded && d.settings.dafa_user != null) {
+              dafaUser = d.settings.dafa_user;
+              if ($('dafaUser') && document.activeElement !== $('dafaUser')) $('dafaUser').value = dafaUser;
+            }
+            if (!dafaSecretLoaded && d.settings.dafa_pass != null) {
+              dafaPass = d.settings.dafa_pass;
+              if ($('dafaPass') && document.activeElement !== $('dafaPass')) $('dafaPass').value = dafaPass;
+            }
+          } else {
+            dafaUser = '';
+            dafaPass = '';
+            if ($('dafaUser')) $('dafaUser').value = '';
+            if ($('dafaPass')) $('dafaPass').value = '';
           }
           if (d.settings.billing_ship_rate && toNum(d.settings.billing_ship_rate) > 0) {
             lineShipRate = toNum(d.settings.billing_ship_rate);
@@ -1473,6 +1532,16 @@
               var parsedGroups = JSON.parse(d.settings.billing_groups);
               if (parsedGroups && typeof parsedGroups === 'object' && !Array.isArray(parsedGroups)) {
                 billingGroups = parsedGroups;
+              }
+            } catch (e) {}
+          }
+          if (d.settings.ignored_pending_nos != null) {
+            try {
+              var parsedIgn = JSON.parse(d.settings.ignored_pending_nos || '[]');
+              if (Array.isArray(parsedIgn)) {
+                var ignMap = {};
+                parsedIgn.forEach(function (no) { var k = String(no || '').trim(); if (k) ignMap[k] = true; });
+                ignoredPendingNos = ignMap;
               }
             } catch (e) {}
           }
@@ -1497,6 +1566,8 @@
           eq: function () { return q; },
           neq: function () { return q; },
           in: function () { return q; },
+          order: function () { return q; },
+          range: function () { return q; },
           onConflict: function () { return q; },
           then: function (a, b) { return Promise.resolve({ error: { message: '離線模式，未同步' }, data: null }).then(a, b); }
         };
@@ -1521,11 +1592,6 @@
           return;
         }
         fetchAll().then(function (d) {
-          if (!d.records.length && !d.batches.length) {
-            return seedShared().then(function () { return fetchAll(); });
-          }
-          return d;
-        }).then(function (d) {
           applyData(d);
           showToast('已同步共享資料庫');
         }).catch(function () {
@@ -1628,6 +1694,7 @@
         });
       }
       function isSessionError(e) { return e && (e.code === 'P0401' || /登入已過期/.test(e.message || '')); }
+      function isMissingRpcError(e) { return !!(e && (e.code === 'PGRST202' || /Could not find the function|尚未安裝/i.test(e.message || ''))); }
       function handleRpcError(e, prefix) {
         if (isSessionError(e)) {
           showToast('登入已過期，請重新登入');
@@ -1716,12 +1783,18 @@
         saveUser();
         selected = {};
         currentFilter = 'all';
+        recordStatusFilter = 'all';
+        recordSearchQuery = '';
+        billingSearchQuery = '';
+        if ($('recordSearchInput')) $('recordSearchInput').value = '';
+        if ($('billingSearchInput')) $('billingSearchInput').value = '';
         formName = '';
         $('loginOverlay').style.display = 'none';
         renderUserBar();
         if (!admin && (currentTab === 'batches' || currentTab === 'admin')) currentTab = 'register';
         switchTab(currentTab);
         startApp();
+        if (admin) loadDafaConfigAdmin();
         showToast((admin ? '管理員模式，' : '') + '目前使用者：' + name);
         if (pendingTbImport && pendingTbImport.length) {
           var list = pendingTbImport; pendingTbImport = null;
@@ -1738,6 +1811,7 @@
           currentUser.admin = !!res.is_admin;
           currentUser.name = res.name;
           saveUser();
+          if (currentUser.admin) loadDafaConfigAdmin();
           if (changed) { renderUserBar(); switchTab(currentTab); }
         }).catch(function (e) {
           if (isSessionError(e)) { showToast('登入已過期，請重新登入'); logout(true); }
@@ -1750,6 +1824,12 @@
         currentUser = null;
         formName = '';
         staffAdmin = [];
+        dafaUser = '';
+        dafaPass = '';
+        dafaToken = null;
+        dafaSecretLoaded = false;
+        if ($('dafaUser')) $('dafaUser').value = '';
+        if ($('dafaPass')) $('dafaPass').value = '';
         try { localStorage.removeItem(USER_KEY); } catch (e) {}
         closeAllOverlays();
         renderUserBar();
@@ -1879,6 +1959,20 @@
           if (!nn || nn === u.name) return;
           p = rpc('app_rename_user', { p_token: t, p_name: u.name, p_new_name: nn }).then(function () {
             records.forEach(function (r) { if (r.name === u.name) r.name = nn; });
+            var groupChanged = false;
+            if (billingGroups && typeof billingGroups === 'object') {
+              if (Object.prototype.hasOwnProperty.call(billingGroups, u.name)) {
+                if (!billingGroups[nn]) billingGroups[nn] = billingGroups[u.name] === u.name ? nn : billingGroups[u.name];
+                delete billingGroups[u.name];
+                groupChanged = true;
+              }
+              Object.keys(billingGroups).forEach(function (k) {
+                if (billingGroups[k] === u.name) { billingGroups[k] = nn; groupChanged = true; }
+              });
+              if (groupChanged && sb) {
+                persist(sb.from('settings').upsert({ key: 'billing_groups', value: JSON.stringify(billingGroups) }, { onConflict: 'key' }), '同步失敗：更新帳務群組');
+              }
+            }
             if (currentUser.name === u.name) { currentUser.name = nn; saveUser(); renderUserBar(); }
             if (formName === u.name) formName = nn;
             cacheSave(); renderAll(); refreshQuiet();
@@ -2117,6 +2211,12 @@
         var ids = Object.keys(selected);
         if (!ids.length) return;
         if (!confirm('確定刪除選中的 ' + ids.length + ' 筆包裹？此操作無法撤銷。')) return;
+        var forecastNos = [];
+        records.forEach(function (r) {
+          if (ids.indexOf(r.id) >= 0 && !r.arrived && r.arrivedDate == null && r.orderNo) {
+            forecastNos.push(String(r.orderNo));
+          }
+        });
         persist(sb.from('records').delete().in('id', ids), '同步失敗：刪除包裹');
         records = records.filter(function (r) { return ids.indexOf(r.id) === -1; });
         selected = {};
@@ -2124,13 +2224,32 @@
         cacheSave();
         renderAll();
         showToast('已批次刪除 ' + ids.length + ' 筆');
+        if (forecastNos.length) {
+          dafaTryRemoveForecast(forecastNos).then(function (res) {
+            if (res && res.removed > 0) showToast('已同步移除大發預報 ' + res.removed + ' 筆');
+          });
+        }
       }
+      function filterRecordsList(vis) {
+        var kw = String(recordSearchQuery || '').trim().toLowerCase();
+        var filtered = vis.filter(function (r) {
+          if (currentFilter !== 'all' && r.name !== currentFilter) return false;
+          if (recordStatusFilter === 'unbatched' && (r.batchId != null || r.arrived)) return false;
+          if (recordStatusFilter === 'shipping' && (r.batchId == null || r.arrived)) return false;
+          if (recordStatusFilter === 'arrived' && !r.arrived) return false;
+          if (kw) {
+            var hay = [r.orderNo, r.item, r.name, r.remark, r.batchId ? batchName(r.batchId) : ''].join(' ').toLowerCase();
+            if (hay.indexOf(kw) === -1) return false;
+          }
+          return true;
+        });
+        filtered.sort(function (a, b) { return b.time - a.time; });
+        return filtered;
+      }
+
       function printAll() {
         var vis = visibleRecords();
-        var filtered = currentFilter === 'all'
-          ? vis.slice()
-          : vis.filter(function (r) { return r.name === currentFilter; });
-        filtered.sort(function (a, b) { return b.time - a.time; });
+        var filtered = filterRecordsList(vis);
         if (!filtered.length) { showToast('沒有可列印的資料'); return; }
         var groups = {};
         filtered.forEach(function (r) { (groups[r.name] = groups[r.name] || []).push(r); });
@@ -2165,10 +2284,10 @@
       function renderRecords() {
         var tbody = $('recordsBody');
         var vis = visibleRecords();
-        var filtered = currentFilter === 'all'
-          ? vis.slice()
-          : vis.filter(function (r) { return r.name === currentFilter; });
-        filtered.sort(function (a, b) { return b.time - a.time; });
+        var filtered = filterRecordsList(vis);
+        document.querySelectorAll('#recordStatusRow [data-rstatus]').forEach(function (b) {
+          b.classList.toggle('active', b.dataset.rstatus === recordStatusFilter);
+        });
 
         var fr = $('recordFilters');
         fr.innerHTML = '';
@@ -2295,6 +2414,8 @@
           if (!isAdmin() && r.batchId != null) { delBtn.disabled = true; delBtn.title = '已在集運批次中，請找管理員處理'; }
           delBtn.addEventListener('click', function () {
             if (!confirm('確定刪除這筆：' + r.name + '｜' + r.orderNo + '｜' + r.item + '？')) return;
+            var wasPreArrival = !r.arrived && r.arrivedDate == null && r.orderNo;
+            var oldNo = String(r.orderNo || '');
             delete selected[r.id];
             records = records.filter(function (x) { return x.id !== r.id; });
             pruneEmptyBatches();
@@ -2302,6 +2423,11 @@
             cacheSave();
             renderAll();
             showToast('已刪除');
+            if (wasPreArrival && oldNo) {
+              dafaTryRemoveForecast([oldNo]).then(function (res) {
+                if (res && res.removed > 0) showToast('已刪除，並同步移除大發預報：' + oldNo);
+              });
+            }
           });
           tdAct.appendChild(delBtn);
 
@@ -2389,13 +2515,16 @@
         groupNames.forEach(function (nm) {
           html += '<div class="batch-group-title">' + esc(nm) + '</div>';
           groups[nm].forEach(function (r) {
-            html += '<label class="batch-row' + (r.arrived ? ' arrived' : '') + '">'
+            html += '<div class="batch-row' + (r.arrived ? ' arrived' : '') + '">'
+              + '<label class="batch-row-main">'
               + '<input type="checkbox" data-id="' + esc(r.id) + '"' + (r.arrived ? ' checked' : '') + '>'
               + '<span class="row-order">' + esc(r.orderNo) + '</span>'
               + '<span class="row-item">' + esc(r.item) + '</span>'
               + '<span class="row-amount">¥' + esc(r.amount) + '</span>'
               + '<span class="row-mark">' + (r.arrived ? '✓ 已到貨' + (r.arrivedAt ? ' ' + fmtTime(r.arrivedAt).slice(0,10) : (r.arrivedDate ? ' ' + fmtTime(r.arrivedDate).slice(0,10) : '')) : '') + '</span>'
-              + '</label>';
+              + '</label>'
+              + '<button type="button" class="btn-sm btn-kick" data-kick="' + esc(r.id) + '" title="將此包裹移出批次、退回待集運">移出</button>'
+              + '</div>';
           });
         });
         html += '</div>';
@@ -2420,6 +2549,21 @@
             persist(sb.from('records').update({ arrived: cb.checked, arrived_at: r.arrivedAt }).eq('id', r.id), '同步失敗：到貨狀態');
             cacheSave();
             renderAll();
+          });
+        });
+        card.querySelectorAll('[data-kick]').forEach(function (kb) {
+          kb.addEventListener('click', function () {
+            var r = findRec(kb.dataset.kick);
+            if (!r) return;
+            if (!confirm('確定將「' + r.name + '｜' + r.orderNo + '｜' + r.item + '」移出「' + b.name + '」並退回待集運？')) return;
+            r.batchId = null;
+            r.arrived = false;
+            r.arrivedAt = null;
+            persist(sb.from('records').update({ batch_id: null, arrived: false, arrived_at: null }).eq('id', r.id), '同步失敗：移出批次');
+            pruneEmptyBatches();
+            cacheSave();
+            renderAll();
+            showToast('已移出批次、退回待集運：' + r.orderNo);
           });
         });
         card.querySelectorAll('[data-act]').forEach(function (btn) {
@@ -2993,10 +3137,18 @@
           });
         }
 
+        var bkw = String(billingSearchQuery || '').trim().toLowerCase();
         var filtered = vis.filter(function (s) {
           if (billingStatusFilter === 'unpaid' && s.status === 'paid') return false;
           if (billingStatusFilter === 'paid' && s.status !== 'paid') return false;
           if (isAdmin() && billingGroupFilter !== 'all' && s.groupName !== billingGroupFilter) return false;
+          if (bkw) {
+            var parts = [s.batchName, s.groupName, (s.members || []).join(' '), s.note];
+            (s.items || []).forEach(function (it) {
+              parts.push(it.orderNo || '', it.item || '', it.name || '');
+            });
+            if (parts.join(' ').toLowerCase().indexOf(bkw) === -1) return false;
+          }
           return true;
         });
         filtered.sort(function (a, b) {
@@ -4055,13 +4207,38 @@
         // 避免同一個包裹同時出現在待認領與包裹列表、看起來像重複。
         var claimed = {};
         records.forEach(function (r) { if (r.name && r.orderNo) claimed[String(r.orderNo)] = true; });
-        return records.filter(function (r) { return !r.name && !claimed[String(r.orderNo)]; });
+        return records.filter(function (r) {
+          var no = String(r.orderNo || '');
+          return !r.name && !claimed[no] && !ignoredPendingNos[no];
+        });
       }
-      function pendingRemark(orderNo) {
-        for (var i = 0; i < PENDING_PACKAGES.length; i++) {
-          if (PENDING_PACKAGES[i].orderNo === orderNo) return PENDING_PACKAGES[i].remark || '';
+      function deletePendingRecord(r) {
+        if (!isAdmin() || !r) return;
+        var no = String(r.orderNo || '').trim();
+        if (!confirm('確定從「待認領包裹」刪除單號 ' + no + '？\n\n・若大發集運上為「110 預報未入倉」錯單，系統會一併自動刪除大發預報。\n・若為已實際入倉的無主件，則會加入略過清單不再重複跳出。')) return;
+        records = records.filter(function (x) { return x.id !== r.id; });
+        persist(sb.from('records').delete().eq('id', r.id), '同步失敗：刪除待認領包裹');
+        if (no) {
+          ignoredPendingNos[no] = true;
+          saveIgnoredPendingNos();
         }
-        return '';
+        cacheSave();
+        renderAll();
+        showToast('已從待認領刪除：' + no);
+        if (no) {
+          dafaTryRemoveForecast([no]).then(function (res) {
+            if (!res) return;
+            if (res.removed > 0) {
+              // 大發上的 110 錯誤預報已徹底刪除，不需永久鎖在略過清單
+              delete ignoredPendingNos[no];
+              saveIgnoredPendingNos();
+              showToast('已刪除待認領包裹，並同步移除大發錯誤預報：' + no);
+            } else if (res.notFound) {
+              delete ignoredPendingNos[no];
+              saveIgnoredPendingNos();
+            }
+          });
+        }
       }
       function renderPending() {
         var card = $('pendingCard');
@@ -4077,7 +4254,7 @@
           var info = document.createElement('div');
           info.className = 'pending-info';
           var meta = '重量 ' + (r.weight != null ? esc(r.weight) : '-') + ' kg　｜　到貨 ' + (r.arrivedDate != null ? fmtTime(r.arrivedDate) : '-');
-          var remark = r.remark || pendingRemark(r.orderNo);
+          var remark = r.remark || '';
           if (remark) meta += '　｜　備註：' + esc(remark);
           info.innerHTML = '<div class="p-order">' + esc(r.orderNo) + '</div><div class="p-meta">' + meta + '</div>';
           row.appendChild(info);
@@ -4122,6 +4299,16 @@
               openClaimModal(r);
             });
             row.appendChild(btn);
+          }
+          if (isAdmin()) {
+            var delPendingBtn = document.createElement('button');
+            delPendingBtn.type = 'button';
+            delPendingBtn.className = 'btn-sm btn-danger';
+            delPendingBtn.textContent = '刪除';
+            delPendingBtn.addEventListener('click', function () {
+              deletePendingRecord(r);
+            });
+            row.appendChild(delPendingBtn);
           }
           list.appendChild(row);
         });
@@ -4179,7 +4366,8 @@
         var admin = isAdmin();
         if (!canEditRec(r)) { err.textContent = '這筆包裹已在集運批次中，請找管理員處理'; return; }
         var name = admin ? $('editName').value.trim() : r.name;
-        var orderNo = $('editOrderNo').value.trim();
+        var orderNo = $('editOrderNo').value.replace(/\s+/g, '');
+        $('editOrderNo').value = orderNo;
         var item = $('editItem').value.trim();
         var amount = $('editAmount').value.trim();
         var weightRaw = admin ? $('editWeight').value.trim() : (r.weight != null ? String(r.weight) : '');
@@ -4188,6 +4376,13 @@
         if (!name || !orderNo || !item || (!admin && !amount)) {
           err.textContent = admin ? '姓名、單號、品項為必填' : '單號、品項、金額為必填';
           return;
+        }
+        if (!/^[A-Za-z0-9\-_]{6,32}$/.test(orderNo)) {
+          err.textContent = '單號格式不正確（請輸入 6～32 碼英數快遞單號，勿含中文或特殊符號）';
+          return;
+        }
+        if (orderNo !== String(r.orderNo || '') && /^\d{18,22}$/.test(orderNo)) {
+          if (!confirm('⚠️ 您輸入的單號「' + orderNo + '」是 ' + orderNo.length + ' 碼純數字，很可能是「淘寶訂單編號」而非「物流快遞單號」。\n\n確定這真的是快遞單號並要儲存嗎？')) return;
         }
         var weight = null;
         if (weightRaw !== '') {
@@ -4205,17 +4400,25 @@
           return;
         }
 
+        var prevOrderNo = String(r.orderNo || '');
+        var wasPreArrival = !r.arrived && r.arrivedDate == null;
         var update = { order_no: orderNo, item: item, amount: amount };
         r.orderNo = orderNo; r.item = item; r.amount = amount;
         if (admin) {
           update.name = name; update.weight = weight; update.arrived_date = arriveMs;
           r.name = name; r.weight = weight; r.arrivedDate = arriveMs;
         }
+        unignorePendingNo(orderNo);
         persist(sb.from('records').update(update).eq('id', r.id), '同步失敗：修改包裹');
         closeEditModal();
         cacheSave();
         renderAll();
         showToast('已修改：' + name + ' — ' + orderNo);
+        if (prevOrderNo && prevOrderNo !== orderNo && wasPreArrival) {
+          dafaTryRemoveForecast([prevOrderNo]).then(function (res) {
+            if (res && res.removed > 0) showToast('已同步移除舊單號的大發預報：' + prevOrderNo);
+          });
+        }
       }
       // 管理員：可直接指定包裹是誰的（品項必填、金額可留空）；一般使用者：認領到自己名下
       var claimName = '';
@@ -4273,6 +4476,7 @@
         r.name = name;
         r.item = item;
         r.amount = amount;
+        unignorePendingNo(r.orderNo);
         persist(sb.from('records').update({ name: name, item: item, amount: amount }).eq('id', r.id), '同步失敗：認領包裹');
         $('claimOverlay').style.display = 'none';
         cacheSave();
@@ -4325,13 +4529,6 @@
         cacheSave();
         renderAll();
         return added;
-      }
-      function pushPendingPackages() {
-        refreshBeforeWrite().then(function () {
-          var added = pushPendingPackagesList(PENDING_PACKAGES);
-          if (added) showToast('已推播 ' + added + ' 筆未登錄包裹');
-          else showToast('沒有新的未登錄包裹需要推播');
-        }).catch(function (e) { showToast(e.message); });
       }
       function resetAllArrived() {
         var count = records.filter(function (r) { return r.arrived || r.batchId != null; }).length;
@@ -4394,24 +4591,59 @@
         var el = $('dafaState');
         if (el) el.textContent = text;
       }
+      function loadDafaConfigAdmin() {
+        if (!isAdmin() || !currentUser || !currentUser.token || !sb || !sb.rpc) return Promise.resolve();
+        return rpc('app_get_dafa_config', { p_token: currentUser.token }).then(function (res) {
+          if (!res) return;
+          var u = String(res.dafa_user || '');
+          var p = String(res.dafa_pass || '');
+          if (u || p) {
+            dafaSecretLoaded = true;
+            dafaUser = u;
+            dafaPass = p;
+            if ($('dafaUser') && document.activeElement !== $('dafaUser')) $('dafaUser').value = dafaUser;
+            if ($('dafaPass') && document.activeElement !== $('dafaPass')) $('dafaPass').value = dafaPass;
+          }
+        }).catch(function () {});
+      }
       function dafaSaveConfig() {
+        if (!isAdmin()) return;
         var u = $('dafaUser').value.trim();
         var p = $('dafaPass').value;
         if (!u || !p) { dafaLog('err', '請先填寫大發帳號與密碼'); return; }
         dafaUser = u; dafaPass = p;
+        if (currentUser && currentUser.token && sb && sb.rpc) {
+          rpc('app_set_dafa_config', { p_token: currentUser.token, p_user: u, p_pass: p }).then(function () {
+            dafaSecretLoaded = true;
+            dafaLog('ok', '大發帳號已安全儲存至私密設定表');
+          }).catch(function (e) {
+            if (isMissingRpcError(e)) {
+              persist(sb.from('settings').upsert({ key: 'dafa_user', value: u }, { onConflict: 'key' }), '同步失敗：儲存大發帳號');
+              persist(sb.from('settings').upsert({ key: 'dafa_pass', value: p }, { onConflict: 'key' }), '同步失敗：儲存大發密碼');
+              dafaLog('ok', '大發帳號已儲存');
+              return;
+            }
+            if (isSessionError(e)) { handleRpcError(e); return; }
+            dafaLog('err', '儲存失敗：' + (e.message || e));
+          });
+          return;
+        }
         persist(sb.from('settings').upsert({ key: 'dafa_user', value: u }, { onConflict: 'key' }), '同步失敗：儲存大發帳號');
         persist(sb.from('settings').upsert({ key: 'dafa_pass', value: p }, { onConflict: 'key' }), '同步失敗：儲存大發密碼');
         dafaLog('ok', '大發帳號已儲存');
       }
       function dafaLogin() {
-        if (!dafaUser || !dafaPass) return Promise.reject(new Error('未設定大發帳號'));
-        var body = 'username=' + encodeURIComponent(dafaUser)
-          + '&password=' + encodeURIComponent(dafaPass)
-          + '&shopId=' + DAFA_SHOP_ID;
-        return fetch(DAFA_BASE + '/portal/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: body
+        var readyP = (!dafaUser || !dafaPass) ? loadDafaConfigAdmin() : Promise.resolve();
+        return readyP.then(function () {
+          if (!dafaUser || !dafaPass) throw new Error('未設定大發帳號');
+          var body = 'username=' + encodeURIComponent(dafaUser)
+            + '&password=' + encodeURIComponent(dafaPass)
+            + '&shopId=' + DAFA_SHOP_ID;
+          return fetch(DAFA_BASE + '/portal/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: body
+          });
         }).then(function (res) {
           if (!res.ok) throw new Error('登入失敗 HTTP ' + res.status);
           var tok = res.headers.get('authorization');
@@ -4506,6 +4738,43 @@
         var s = p.packageStatus != null ? p.packageStatus : (p.status != null ? p.status : p.packageStatusCode);
         return s != null ? String(s) : '';
       }
+      function dafaRemoveByIds(ids) {
+        var clean = (ids || []).map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+        if (!clean.length) return Promise.resolve(0);
+        return dafaPost('/member-package/remove', { ids: clean }).then(function () {
+          return clean.length;
+        });
+      }
+      // 背景嘗試刪除大發上尚處於「110 預報入庫（未實際入倉）」的錯誤預報單號；已入倉（120/130）絕不誤刪
+      function dafaTryRemoveForecast(orderNos) {
+        var nos = (orderNos || []).map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+        if (!isAdmin() || !nos.length) {
+          return Promise.resolve(null);
+        }
+        return dafaLogin().then(function () {
+          var ids = [], warehouseNos = [], notFoundCount = 0;
+          return Promise.all(nos.map(function (no) {
+            return dafaFindPackage(no).then(function (pkg) {
+              if (pkg === false) { notFoundCount++; return; }
+              if (!pkg || pkg.id == null) return;
+              var st = dafaPkgStatus(pkg);
+              var hasArrived = !!(pkg.ibReceiptTime || (kgOf(pkg.grossWeight) > 0));
+              if (st === '110' && !hasArrived) {
+                ids.push(String(pkg.id));
+              } else if (st === '120' || st === '130' || hasArrived) {
+                warehouseNos.push(no);
+              }
+            });
+          })).then(function () {
+            if (!ids.length) {
+              return { removed: 0, warehouseNos: warehouseNos, notFound: notFoundCount === nos.length };
+            }
+            return dafaRemoveByIds(ids).then(function (n) {
+              return { removed: n, warehouseNos: warehouseNos, notFound: false };
+            });
+          });
+        }).catch(function () { return null; });
+      }
       // 大發包裹上的「集運單號」欄位名稱未經實測確認，依常見命名找；找不到就依同步日期分批
       var DAFA_ORDER_FIELDS = ['consolidationOrderNo', 'consolidateOrderNo', 'combineOrderNo', 'mergeOrderNo',
         'outboundOrderNo', 'obOrderNo', 'memberOrderNo', 'packOrderNo', 'orderNo', 'orderCode', 'orderSn'];
@@ -4587,12 +4856,14 @@
         });
       }
       var dafaConsolidatedMade = [];
+      var dafaOrphanCleanedCount = 0;
       function syncDafa() {
         dafaConsolidatedMade = [];
+        dafaOrphanCleanedCount = 0;
         var btn = $('btnDafaSync');
         if (btn) btn.disabled = true;
         dafaSetState('讀取最新資料…');
-        refreshBeforeWrite().then(function () {
+        return refreshBeforeWrite().then(function () {
           dafaSetState('登入中…');
           return dafaLogin();
         }).then(function () {
@@ -4603,13 +4874,18 @@
           var matched = 0, updated = 0, unmatched = [];
           var matchedSeen = {};
           var toBackfill = [], backfillSeen = {};
+          var orphanForecastIds = [], orphanForecastNos = {};
+          var dafaActiveNos = {};
           var map = {};
           records.forEach(function (r) { if (r.orderNo) map[String(r.orderNo)] = r; });
 
           pkgs.forEach(function (p) {
             var no = p.firstWaybillNo;
             if (!no) return;
-            var rec = map[String(no)];
+            var noStr = String(no);
+            dafaActiveNos[noStr] = true;
+            var st = dafaPkgStatus(p);
+            var rec = map[noStr];
             var update = {};
             var w = kgOf(p.grossWeight);
             var arrive = p.ibReceiptTime ? parseArrival(p.ibReceiptTime) : null;
@@ -4622,30 +4898,55 @@
                 persist(sb.from('records').update(update).eq('id', rec.id), '同步失敗：更新包裹');
                 updated++;
               }
-              if (!matchedSeen[String(no)]) { matchedSeen[String(no)] = true; matched++; }
+              if (!matchedSeen[noStr]) { matchedSeen[noStr] = true; matched++; }
               var needItem = !p.itemName;
               var needPrice = !(toNum(p.itemPrice) > 0);
               // 需求：大發物品欄空白（或單價 0/空白）時，用系統有記錄的品項補上
-              if ((needItem || needPrice) && rec.item && !backfillSeen[String(no)]) {
-                backfillSeen[String(no)] = true;
+              if ((needItem || needPrice) && rec.item && !backfillSeen[noStr]) {
+                backfillSeen[noStr] = true;
                 toBackfill.push({ rec: rec, dafaRemark: cust });
               }
             } else {
-              if (/^TEST-/i.test(no)) return;
-              unmatched.push({ orderNo: no, weight: w, arrivedDate: arrive, remark: cust, itemName: p.itemName });
+              if (/^TEST-/i.test(noStr) || ignoredPendingNos[noStr]) return;
+              // 關鍵防幽靈邏輯：狀態 110（僅預報未入倉，無到貨時間與重量）且系統已不存在 → 孤兒預報，絕不拉回待認領，並自動從大發清除
+              var isForecastOnly = (st === '110' && arrive == null && !(w > 0));
+              if (isForecastOnly) {
+                if (p.id != null) orphanForecastIds.push(String(p.id));
+                orphanForecastNos[noStr] = true;
+                delete dafaActiveNos[noStr];
+                return;
+              }
+              unmatched.push({ orderNo: noStr, weight: w, arrivedDate: arrive, remark: cust, itemName: p.itemName });
             }
           });
+
+          // 自動清理由舊版殘留或大發端已刪除、無重量無到貨日的空白幽靈待認領紀錄
+          var deadGhostIds = [];
+          records = records.filter(function (r) {
+            if (!r.name && r.weight == null && r.arrivedDate == null && !dafaActiveNos[String(r.orderNo || '')]) {
+              deadGhostIds.push(r.id);
+              return false;
+            }
+            return true;
+          });
+          if (deadGhostIds.length && sb) {
+            persist(sb.from('records').delete().in('id', deadGhostIds), '同步失敗：清理過期待認領');
+          }
 
           var newlyPushed = pushPendingPackagesList(unmatched);
           cacheSave();
           renderAll();
+
+          var cleanOrphanP = orphanForecastIds.length
+            ? dafaRemoveByIds(orphanForecastIds).then(function (n) { dafaOrphanCleanedCount = n; }).catch(function () {})
+            : Promise.resolve();
 
           dafaSetState('抓取包裹照片…');
           var imgSeen = {};
           var imgTasks = pkgs.filter(function (p) {
             if (!p.firstWaybillNo) return false;
             var k = String(p.firstWaybillNo);
-            if (imgSeen[k]) return false;
+            if (orphanForecastNos[k] || imgSeen[k]) return false;
             imgSeen[k] = true;
             var mr = map[k];
             return !(mr && photoUrlsFresh(mr.packageImages));
@@ -4664,7 +4965,7 @@
                 }
               }).catch(function () {});
             });
-          return Promise.all(imgTasks).then(function () {
+          return Promise.all([cleanOrphanP, Promise.all(imgTasks)]).then(function () {
             cacheSave();
             renderAll();
 
@@ -4676,7 +4977,11 @@
               return r.name && r.batchId == null && !r.arrived;
             });
             var dafaNos = {};
-            pkgs.forEach(function (p) { if (p.firstWaybillNo) dafaNos[String(p.firstWaybillNo)] = true; });
+            pkgs.forEach(function (p) {
+              if (p.firstWaybillNo && !orphanForecastNos[String(p.firstWaybillNo)]) {
+                dafaNos[String(p.firstWaybillNo)] = true;
+              }
+            });
             var toForecast = ours.filter(function (r) { return !dafaNos[String(r.orderNo)]; });
             if (toForecast.length) {
               return forecastDafaPackages(toForecast, toBackfill, pkgs.length, matched, updated, unmatched.length, newlyPushed);
@@ -4791,6 +5096,7 @@
           + ' ・系統登錄但大發尚未預報的包裹，已預報 ' + forecasted + ' 筆\n'
           + ' ・大發已有但物品空白、已補預報 ' + (backfilled || 0) + ' 筆';
         if (skipped) msg += '\n ・大發已有此單號，已跳過不重複帶入 ' + skipped + ' 筆';
+        if (dafaOrphanCleanedCount) msg += '\n ・已自動清除大發孤兒預報（系統已刪除的錯單） ' + dafaOrphanCleanedCount + ' 筆';
         if (dafaConsolidatedMade.length) msg += '\n ・大發已集運、已自動改為集運中：' + dafaConsolidatedMade.join('、');
         if (failed.length) msg += '\n失敗 ' + failed.length + ' 筆：' + failed.slice(0, 10).join('、');
         var cls = failed.length ? 'warn' : 'ok';
@@ -5202,9 +5508,10 @@
           records.forEach(function (r) { if (r.orderNo) existing[String(r.orderNo)] = true; });
           var newRecs = [], skipped = 0;
           picked.forEach(function (p, k) {
-            var no = String(p.orderNo).trim();
+            var no = String(p.orderNo).replace(/\s+/g, '');
             if (existing[no]) { skipped++; return; }
             existing[no] = true;
+            unignorePendingNo(no);
             var amt = String(p.amount == null ? '0' : p.amount).trim();
             if (amt === '') amt = '0';
             var rec = {
@@ -5278,13 +5585,24 @@
           e.preventDefault();
           var err = $('formError');
           err.textContent = '';
-          var orderNo = $('orderNo').value.trim();
+          var orderNo = $('orderNo').value.replace(/\s+/g, '');
+          $('orderNo').value = orderNo;
           var item = $('item').value.trim();
           var amount = $('amount').value.trim();
           var name = formName;
           if (!orderNo || !item || !amount || !name) {
             err.textContent = '請完整填寫單號、品項、金額與姓名';
             return;
+          }
+          if (!/^[A-Za-z0-9\-_]{6,32}$/.test(orderNo)) {
+            err.textContent = '單號格式不正確（請輸入 6～32 碼英數快遞單號，勿含中文或特殊符號）';
+            return;
+          }
+          if (/^\d{18,22}$/.test(orderNo)) {
+            if (!confirm('⚠️ 您輸入的單號「' + orderNo + '」是 ' + orderNo.length + ' 碼純數字，很可能是「淘寶訂單編號」而非「物流快遞單號」（快遞單號通常為 YT/SF/JT 開頭或 13～15 碼數字）。\n\n確定這真的是快遞單號並要提交嗎？')) {
+              $('orderNo').focus();
+              return;
+            }
           }
           var dup = records.find(function (r) { return String(r.orderNo) === orderNo; });
           if (dup) {
@@ -5293,6 +5611,7 @@
               : '單號 ' + orderNo + ' 已在上方「待認領包裹」中（集運倉已收到），請直接在那裡認領';
             return;
           }
+          unignorePendingNo(orderNo);
           var rec = {
             id: 'r' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
             time: Date.now(),
@@ -5355,6 +5674,20 @@
           renderStats();
           renderRecords();
         });
+        document.querySelectorAll('#recordStatusRow [data-rstatus]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            recordStatusFilter = b.dataset.rstatus;
+            renderRecords();
+          });
+        });
+        if ($('recordSearchInput')) $('recordSearchInput').addEventListener('input', function (e) {
+          recordSearchQuery = e.target.value || '';
+          renderRecords();
+        });
+        if ($('billingSearchInput')) $('billingSearchInput').addEventListener('input', function (e) {
+          billingSearchQuery = e.target.value || '';
+          renderBilling();
+        });
 
         $('btnBackup').addEventListener('click', backup);
         $('importFile').addEventListener('change', function (e) {
@@ -5367,9 +5700,6 @@
           if (e.target.files && e.target.files[0]) importParcelXlsx(e.target.files[0]);
           e.target.value = '';
         });
-
-        var btnPush = $('btnPushPending');
-        if (btnPush) btnPush.addEventListener('click', pushPendingPackages);
 
         var btnReset = $('btnResetAllArrived');
         if (btnReset) btnReset.addEventListener('click', resetAllArrived);
@@ -5575,10 +5905,11 @@
         initSb();
 
         var c = cacheLoad();
-        records = (c && Array.isArray(c.records)) ? c.records : SEED_RECORDS.map(seedMap);
+        records = (c && Array.isArray(c.records)) ? c.records : [];
         batches = (c && Array.isArray(c.batches)) ? c.batches : [];
         if (c && Array.isArray(c.settlements)) settlements = c.settlements;
         if (c && c.billingGroups && typeof c.billingGroups === 'object') billingGroups = c.billingGroups;
+        if (c && c.ignoredPendingNos && typeof c.ignoredPendingNos === 'object') ignoredPendingNos = c.ignoredPendingNos;
         if (c && c.shipRate > 0) lineShipRate = c.shipRate;
         if (c && c.fxRate > 0) lineFxRate = c.fxRate;
         if (c && typeof c.lineLiffId === 'string') lineLiffId = c.lineLiffId;
@@ -5593,6 +5924,7 @@
           renderUserBar();
           switchTab(currentTab);
           startApp();
+          if (isAdmin()) loadDafaConfigAdmin();
           verifySession();
           refreshStaff().catch(function () {});
           if (pendingTbImport && pendingTbImport.length) {
