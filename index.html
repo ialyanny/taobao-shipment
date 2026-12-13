@@ -1019,7 +1019,8 @@
           <div class="filter-row" id="recordStatusRow">
             <span style="font-size:14px;margin-right:6px;">包裹狀態：</span>
             <button type="button" class="filter-btn active" data-rstatus="all">全部</button>
-            <button type="button" class="filter-btn" data-rstatus="unbatched">未集運</button>
+            <button type="button" class="filter-btn" data-rstatus="ready">待集運</button>
+            <button type="button" class="filter-btn" data-rstatus="unarrived">未到貨</button>
             <button type="button" class="filter-btn" data-rstatus="shipping">集運中</button>
             <button type="button" class="filter-btn" data-rstatus="arrived">已到貨</button>
             <input type="search" id="recordSearchInput" class="search-input" placeholder="🔍 搜尋單號、品項、備註或姓名…" autocomplete="off">
@@ -1027,14 +1028,14 @@
           <div class="summary-line">
             顯示 <b id="recordCount">0</b> 筆　｜　金額 <b id="recordAmount">0</b> 元
             <span id="selectedSummary">　｜　已勾選 <b id="selectedCount">0</b> 筆</span>
-            <span id="batchHint" style="margin-left:12px;color:var(--muted);">勾選未集運的包裹後點「建立集運批次」，批次建立後可在「集運批次」分頁列印核對單。</span>
+            <span id="batchHint" style="margin-left:12px;color:var(--muted);">左上角全選僅會勾選已到集運倉（待集運）的包裹，未到貨包裹不會被勾入集運批次。</span>
             <span id="adminActions" style="margin-left:12px;"></span>
           </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th id="selectAllTh" style="width:32px;"><input type="checkbox" id="selectAll"></th>
+                  <th id="selectAllTh" style="width:32px;"><input type="checkbox" id="selectAll" title="全選已到集運倉（待集運）的包裹"></th>
                   <th>時間</th><th>姓名</th><th>單號</th><th>品項</th><th>金額</th><th>重量</th><th>到貨日期</th><th>照片</th><th>狀態</th><th></th>
                 </tr>
               </thead>
@@ -2126,34 +2127,47 @@
         });
       }
 
+      // 只有「已到大發集運倉（有到貨日 arrivedDate）、尚未入批次、且尚未送達台灣」的包裹，才是真正可集運的「待集運」包裹
+      function isReadyForBatch(r) {
+        return !!(r && !r.arrived && r.batchId == null && r.arrivedDate != null);
+      }
+
       function renderStats() {
         var box = $('statsBox');
         var vis = visibleRecords();
-        var map = {}, names = [], allCount = 0, allAmount = 0, allPendingCount = 0, allPendingAmount = 0, allWeight = 0;
+        var map = {}, names = [], allCount = 0, allAmount = 0, allReadyCount = 0, allReadyAmount = 0, allReadyWeight = 0, allUnarrivedCount = 0, allWeight = 0;
         vis.forEach(function (r) {
           var num = toNum(r.amount);
           var wt = toNum(r.weight);
           allCount++;
           allAmount += num;
           allWeight += wt;
-          if (!map[r.name]) { map[r.name] = { pc: 0, pa: 0, sc: 0, sa: 0, w: 0 }; names.push(r.name); }
+          if (!map[r.name]) { map[r.name] = { pc: 0, pa: 0, uc: 0, sc: 0, sa: 0, w: 0 }; names.push(r.name); }
           map[r.name].w += wt;
-          if (r.batchId == null) {
-            map[r.name].pc++; map[r.name].pa += num;
-            allPendingCount++; allPendingAmount += num;
+          if (r.batchId == null && !r.arrived) {
+            if (r.arrivedDate != null) {
+              map[r.name].pc++; map[r.name].pa += num;
+              allReadyCount++; allReadyAmount += num; allReadyWeight += wt;
+            } else {
+              map[r.name].uc++;
+              allUnarrivedCount++;
+            }
           } else {
             map[r.name].sc++; map[r.name].sa += num;
           }
         });
         names.sort();
         var label = isAdmin() ? '全部' : '我的';
-        var html = '<div class="summary-line">' + label + ' <b>' + allCount + '</b> 筆 / 總金額 <b>¥' + round2(allAmount) + '</b>　｜　待集運 <b>' + allPendingCount + '</b> 件 / <b>¥' + round2(allPendingAmount) + '</b>　｜　總重量 <b>' + round2(allWeight) + '</b> kg（點卡片可篩選）</div>';
+        var html = '<div class="summary-line">' + label + ' <b>' + allCount + '</b> 筆 / 總金額 <b>¥' + round2(allAmount) + '</b>'
+          + '　｜　待集運 <b>' + allReadyCount + '</b> 件（<b>' + round2(allReadyWeight) + '</b> kg / <b>¥' + round2(allReadyAmount) + '</b>）'
+          + (allUnarrivedCount ? '　｜　未到貨 <b>' + allUnarrivedCount + '</b> 件' : '')
+          + '　｜　總重量 <b>' + round2(allWeight) + '</b> kg（點卡片可篩選）</div>';
         html += '<div class="stats-grid">';
         names.forEach(function (n) {
           var s = map[n];
           html += '<div class="person-card' + (currentFilter === n ? ' active' : '') + '" data-name="' + esc(n) + '">'
             + '<div class="person-name">' + esc(n) + '</div>'
-            + '<div class="person-nums">待集運 <b>' + s.pc + '</b> 件 / ¥' + round2(s.pa) + '</div>'
+            + '<div class="person-nums">待集運 <b>' + s.pc + '</b> 件 / ¥' + round2(s.pa) + (s.uc ? '（未到貨 ' + s.uc + '）' : '') + '</div>'
             + '<div class="person-nums">已集運 <b>' + s.sc + '</b> 件 / ¥' + round2(s.sa) + '</div>'
             + '<div class="person-nums">包裹總重量 <b>' + round2(s.w) + '</b> kg</div>'
             + '</div>';
@@ -2234,6 +2248,8 @@
         var kw = String(recordSearchQuery || '').trim().toLowerCase();
         var filtered = vis.filter(function (r) {
           if (currentFilter !== 'all' && r.name !== currentFilter) return false;
+          if (recordStatusFilter === 'ready' && !isReadyForBatch(r)) return false;
+          if (recordStatusFilter === 'unarrived' && (r.batchId != null || r.arrived || r.arrivedDate != null)) return false;
           if (recordStatusFilter === 'unbatched' && (r.batchId != null || r.arrived)) return false;
           if (recordStatusFilter === 'shipping' && (r.batchId == null || r.arrived)) return false;
           if (recordStatusFilter === 'arrived' && !r.arrived) return false;
@@ -2281,6 +2297,14 @@
         window.print();
       }
 
+      function syncSelectAllCheckbox() {
+        var sa = $('selectAll');
+        var tbody = $('recordsBody');
+        if (!sa || !tbody) return;
+        var batchChecks = tbody.querySelectorAll('.row-check[data-can-batch="1"]');
+        sa.checked = batchChecks.length > 0 && Array.prototype.every.call(batchChecks, function (c) { return c.checked; });
+      }
+
       function renderRecords() {
         var tbody = $('recordsBody');
         var vis = visibleRecords();
@@ -2326,11 +2350,16 @@
             chk.type = 'checkbox';
             chk.className = 'row-check';
             chk.dataset.id = r.id;
+            chk.dataset.canBatch = isReadyForBatch(r) ? '1' : '';
             chk.checked = !!selected[r.id];
-            chk.disabled = r.batchId != null;
+            chk.disabled = r.batchId != null || !!r.arrived;
+            if (!isReadyForBatch(r) && !chk.disabled) {
+              chk.title = '此包裹尚未到集運倉（未到貨），全選與建立集運批次時會自動略過';
+            }
             chk.addEventListener('change', function () {
               if (chk.checked) selected[r.id] = true; else delete selected[r.id];
               updateSelectionUI();
+              syncSelectAllCheckbox();
             });
             tdCheck.appendChild(chk);
             tr.appendChild(tdCheck);
@@ -2443,10 +2472,7 @@
           tr.appendChild(tdAct);
           tbody.appendChild(tr);
         });
-        if ($('selectAll')) {
-          var checks = tbody.querySelectorAll('.row-check:not(:disabled)');
-          $('selectAll').checked = checks.length > 0 && Array.prototype.every.call(checks, function (c) { return c.checked; });
-        }
+        syncSelectAllCheckbox();
       }
 
       function pruneEmptyBatches() {
@@ -2529,12 +2555,12 @@
         });
         html += '</div>';
 
-        var pending = visibleRecords().filter(function (r) { return r.batchId == null; });
+        var pending = visibleRecords().filter(isReadyForBatch);
         var opts = pending.map(function (r) {
           return '<option value="' + esc(r.id) + '">' + esc(r.name) + '｜' + esc(r.orderNo) + '｜' + esc(r.item) + '</option>';
         }).join('');
         html += '<div class="batch-add">'
-          + '<select class="add-select"><option value="">＋ 加入未集運包裹…</option>' + opts + '</select>'
+          + '<select class="add-select"><option value="">＋ 加入待集運（已到倉）包裹…</option>' + opts + '</select>'
           + '<button type="button" class="btn-sm" data-act="add">加入</button>'
           + '</div>';
 
@@ -4053,11 +4079,20 @@
       function createBatchFromSelected() {
         var ids = [];
         for (var id in selected) if (selected[id]) ids.push(id);
-        var eligible = ids.filter(function (id) {
+        var eligible = [];
+        var skippedUnarrived = 0;
+        ids.forEach(function (id) {
           var r = findRec(id);
-          return r && r.batchId == null;
+          if (!r || r.batchId != null || r.arrived) return;
+          if (isReadyForBatch(r)) eligible.push(id);
+          else skippedUnarrived++;
         });
-        if (!eligible.length) { showToast('請先勾選未集運的包裹'); return; }
+        if (!eligible.length) {
+          showToast(skippedUnarrived
+            ? '勾選的包裹尚未到集運倉（未到貨），無法建立集運批次'
+            : '請先勾選已到集運倉（待集運）的包裹');
+          return;
+        }
         var batch = {
           id: 'b' + Date.now(),
           name: nextBatchName(),
@@ -4073,7 +4108,7 @@
         cacheSave();
         renderAll();
         switchTab('batches');
-        showToast('已建立 ' + batch.name + '（' + eligible.length + ' 件），可列印核對單');
+        showToast('已建立 ' + batch.name + '（' + eligible.length + ' 件' + (skippedUnarrived ? '，已自動略過 ' + skippedUnarrived + ' 件未到貨包裹' : '') + '），可列印核對單');
       }
 
       function backup() {
@@ -5660,10 +5695,25 @@
         $('btnCreateBatch').addEventListener('click', createBatchFromSelected);
 
         $('selectAll').addEventListener('change', function (e) {
-          document.querySelectorAll('#recordsBody .row-check:not(:disabled)').forEach(function (c) {
-            c.checked = e.target.checked;
-            if (c.checked) selected[c.dataset.id] = true; else delete selected[c.dataset.id];
-          });
+          if (e.target.checked) {
+            var readyBoxes = document.querySelectorAll('#recordsBody .row-check[data-can-batch="1"]');
+            if (!readyBoxes.length) {
+              e.target.checked = false;
+              showToast('目前列表中沒有已到集運倉（待集運）的包裹可勾選');
+              return;
+            }
+            document.querySelectorAll('#recordsBody .row-check:not(:disabled)').forEach(function (c) {
+              var ok = c.dataset.canBatch === '1';
+              c.checked = ok;
+              if (ok) selected[c.dataset.id] = true;
+              else delete selected[c.dataset.id];
+            });
+          } else {
+            document.querySelectorAll('#recordsBody .row-check:not(:disabled)').forEach(function (c) {
+              c.checked = false;
+              delete selected[c.dataset.id];
+            });
+          }
           updateSelectionUI();
         });
 

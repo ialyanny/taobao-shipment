@@ -1,4 +1,4 @@
-var CACHE_NAME = 'taobao-shipment-v17';
+var CACHE_NAME = 'taobao-shipment-v18';
 var APP_SHELL = [
   './',
   './index.html',

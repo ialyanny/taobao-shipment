@@ -78,6 +78,7 @@
   - **操作體驗優化**：「包裹總覽」新增**包裹狀態篩選**（全部／未集運／集運中／已到貨）與**即時關鍵字搜尋框**；「帳務結算」新增**歷史帳單搜尋框**（可搜單號／品項／批次／對象／備註）；「集運批次」每筆包裹新增 **「移出」** 按鈕可單筆退回待集運；後台人員改名同步更新 `billingGroups`；LIFF 設定說明改為建議 `Tall`。
   - **大發帳密移入私密表與唯一索引**：新增 `supabase-migration-security-and-indexes.sql`（自動把 `dafa_user`/`dafa_pass` 搬進 RLS 封鎖的 `app_secrets`，透過管理員專用 `app_get_dafa_config` / `app_set_dafa_config` RPC 存取，並建立 `records.order_no` 唯一索引）；前端具備向下相容保護，且非管理員不再載入大發帳密。
   - **遷至 Google 雲端硬碟＋免切分支部署**：專案正式遷至 `G:\我的雲端硬碟\2027 Antigravity\淘寶集運管理系統`，新增 `.github/workflows/deploy-pages.yml`、`.gitignore`、`deploy-gh-pages.ps1`，並清理 `gh-pages` 上殘留的 `tb-bookmarklet.js` / `tb-import-mobile.js`；`sw.js` → v17
+- [x] **建立批次全選排除未到貨包裹**（2026-12-14）：`#selectAll` 全選僅勾選已到集運倉的「待集運」包裹、略過「未到貨」包裹；`createBatchFromSelected()` 與批次內「加入待集運（已到倉）包裹」下拉同步防呆；「包裹總覽」狀態篩選細分為「待集運」與「未到貨」；`sw.js` → v18
 
 ## 待辦 🚧
 
@@ -88,7 +89,7 @@
 ## 資料夾結構
 
 - `index.html`：主系統（單檔 PWA，含包裹登錄、AI 截圖／智慧貼上匯入、待認領管理、批次管理、帳務結算與轉帳追蹤）
-- `sw.js`：Service Worker（v17）
+- `sw.js`：Service Worker（v18）
 - `supabase-migration-security-and-indexes.sql`：大發帳密移入 `app_secrets` 私密表 RPC ＋ `records.order_no` 唯一索引與時間索引
 - `supabase-migration-vision-import.sql`：AI 截圖辨識私密金鑰表（`app_secrets`）與 RPC
 - `chrome-extension/`：電腦版 Chrome / Edge 擴充套件（抓取淘寶訂單帶入確認表）

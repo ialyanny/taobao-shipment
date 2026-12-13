@@ -13,7 +13,7 @@
 
 ## ⏯️ 目前做到哪
 
-**幽靈包裹根治 + 全專案健檢優化 + 大發帳密私密化 + 遷移雲端硬碟（2026-12-13，`sw.js` v17）**
+**建立批次全選排除未到貨包裹 + 幽靈包裹根治 + 遷移雲端硬碟（2026-12-14，`sw.js` v18）**
 
 ### 本次完成內容
 1. **根治「登錄包裹 → 待認領包裹」幽靈遺留問題**：
@@ -34,6 +34,9 @@
    - 新增 SQL 腳本將 `dafa_user` / `dafa_pass` 從公開 `settings` 自動搬入 RLS 保護的 `app_secrets`（由管理員 token RPC `app_get_dafa_config` / `app_set_dafa_config` 讀寫），並為 `records.order_no` 建立唯一索引；前端已做完整向下相容，非管理員不再載入大發帳密。
 5. **雲端硬碟多 Agent 架構**：
    - 新增 `.github/workflows/deploy-pages.yml`、`deploy-gh-pages.ps1`、`.gitignore`，並清理 `gh-pages` 舊 `tb-*.js`。
+6. **建立批次全選排除未到貨包裹（2026-12-14，`sw.js` v18）**：
+   - `#selectAll` 全選僅勾選已到集運倉的「待集運」包裹，自動略過「未到貨」包裹；`createBatchFromSelected()` 與批次內「加入待集運包裹」下拉同步防呆。
+   - 「包裹總覽」狀態篩選細分為「待集運」與「未到貨」，統計區亦同步區分待集運／未到貨件數。
 
 ---
 
@@ -44,5 +47,5 @@
 
 ## 🕐 最後更新
 
-- 時間：2026-12-13
+- 時間：2026-12-14
 - 更新者：Antigravity
