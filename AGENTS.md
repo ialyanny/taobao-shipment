@@ -5,6 +5,15 @@
 
 # 專案藍圖：淘寶集運管理系統（taobao-shipment）
 
+## 📍 工作區與多 Agent 雲端協作規範（必讀）
+
+- **主專案路徑**：`G:\我的雲端硬碟\2027 Antigravity\淘寶集運管理系統`（舊路徑 `C:\Opencode\淘寶集運管理系統` 已改為指向此處的目錄連結 Junction，勿於兩處重複建立獨立副本）。
+- **Google 雲端硬碟 Git 安全準則**：
+  - **嚴禁在本目錄直接執行 `git checkout gh-pages`**！Google Drive 桌面版背景同步 `.git/` 時切換分支極易鎖死 `.git/index.lock` 或產生衝突檔。
+  - 本機工作目錄**永遠保持在 `master` 分支**。
+  - **自動部署**：推送 `master`（`git push origin master`）後，GitHub Actions（`.github/workflows/deploy-pages.yml`）會自動將最新 PWA 檔案同步至 `gh-pages` 分支。
+  - **本機立即同步（備援）**：若需在本機直接推送 `gh-pages`，請執行 `powershell -ExecutionPolicy Bypass -File .\deploy-gh-pages.ps1`（腳本會在系統 `%TEMP%` 獨立處理 `gh-pages`，完全不切換雲端硬碟內的分支）。
+
 ## 目標
 
 為家庭集運打造單頁系統（`index.html`，PWA），串接大發集運（df.omszt.com）：
@@ -59,25 +68,34 @@
   - **LINE 請款三模式升級**（2026-11-28）：「LINE 請款」支援 ① 清爽分段純文字（含品項、單號、運費、親情卡、台幣與合併人名）、② Canvas 一鍵產生 PNG 帳單明細圖片（複製圖片／分享圖片／下載 PNG）、③ LINE LIFF `shareTargetPicker` 原生 Flex Message 卡片（於「帳務結算 → LINE Flex 設定」填寫 `settings.line_liff_id` 即可啟用，附 5 步驟申請說明）
   - **淘寶截圖 AI 辨識＋智慧貼上＋電腦版 Chrome 擴充**（2026-11-28）：新增 `supabase-migration-vision-import.sql`（`app_secrets` 私密金鑰表 + `app_vision_status` / `app_set_vision_config` / `app_get_vision_config` RPC）；開放全體登入家人在「登錄包裹」直接上傳多張淘寶 App 截圖由 AI（Groq `qwen/qwen3.8-27b` 或 Gemini）辨識單號／品項／金額，或用智慧貼上解析，進入「匯入確認表」核對並一鍵切換自付 0／親情卡；另提供免上架的 `chrome-extension/` 電腦版 Chrome 擴充小工具資料夾（抓取訂單後以 `?tbimport=` 跳回確認表）；`sw.js` → v15
   - **LINE LIFF Flex PWA 跳轉循環修復**（2026-12-02）：iOS PWA 與 Safari 儲存隔離導致 `liff.login()` 後掉回 Safari 無法完成；改為 PWA 模式點擊傳送直接導向 `https://liff.line.me/<liffId>?flexbill=<id>` 喚起 LINE 內開啟；外部瀏覽器則用 `sessionStorage`＋`liffCleanUrl()` 避免循環，回跳 `?code=` 時自動 `liff.init()` 並重開請款視窗顯示持續狀態／錯誤訊息；`sw.js` → v16
+- [x] **幽靈包裹根治＋全專案健檢優化＋大發帳密私密化＋雲端硬碟多 Agent 部署升級**（2026-12-13）：
+  - **根治「待認領包裹」幽靈遺留問題**：
+    1. 「待認領包裹」每列新增管理員 **「刪除」** 按鈕：刪除資料庫紀錄時，若大發狀態為 `110 預報入庫`（未實際入倉）自動呼叫 `/member-package/remove` 刪除大發錯誤預報；若為已入倉無主件則記入 `settings.ignored_pending_nos` 不再重複跳出（日後若有人重新登錄或認領該單號會自動解除略過）。
+    2. 修正 `syncDafa()`：大發上狀態 `110`（無入庫時間、無重量）且本系統無紀錄的「孤兒預報」不再誤拉回「待認領包裹」，並在同步時自動從大發清除孤兒預報；同時自動清理本機無重量、無到貨日且已不在大發倉內的殘留空白待認領紀錄（並已清除線上卡住的 `773456618251741825`）。
+    3. 管理員於「包裹總覽」刪除尚未到倉包裹或修改單號時，背景自動嘗試移除大發舊單號的 `110` 預報。
+    4. 「登錄新包裹」與「修改包裹」加上單號空白自動清除、格式檢查與 **18～22 碼純數字（疑似淘寶訂單編號）防呆確認提示**。
+  - **移除舊資料回灌地雷與查詢截斷風險**：移除 `SEED_RECORDS`（58 筆 7 月舊資料）在清空包裹時自動寫回資料庫的隱藏 Bug 與 `PENDING_PACKAGES` 舊按鈕；`fetchAll()` 改為依時間倒序分頁讀取（`fetchTableOrdered`），突破 Supabase 預設 1,000 筆上限。
+  - **操作體驗優化**：「包裹總覽」新增**包裹狀態篩選**（全部／未集運／集運中／已到貨）與**即時關鍵字搜尋框**；「帳務結算」新增**歷史帳單搜尋框**（可搜單號／品項／批次／對象／備註）；「集運批次」每筆包裹新增 **「移出」** 按鈕可單筆退回待集運；後台人員改名同步更新 `billingGroups`；LIFF 設定說明改為建議 `Tall`。
+  - **大發帳密移入私密表與唯一索引**：新增 `supabase-migration-security-and-indexes.sql`（自動把 `dafa_user`/`dafa_pass` 搬進 RLS 封鎖的 `app_secrets`，透過管理員專用 `app_get_dafa_config` / `app_set_dafa_config` RPC 存取，並建立 `records.order_no` 唯一索引）；前端具備向下相容保護，且非管理員不再載入大發帳密。
+  - **遷至 Google 雲端硬碟＋免切分支部署**：專案正式遷至 `G:\我的雲端硬碟\2027 Antigravity\淘寶集運管理系統`，新增 `.github/workflows/deploy-pages.yml`、`.gitignore`、`deploy-gh-pages.ps1`，並清理 `gh-pages` 上殘留的 `tb-bookmarklet.js` / `tb-import-mobile.js`；`sw.js` → v17
 
 ## 待辦 🚧
 
-- [ ] **安全性（下一步）**：`records`／`batches`／`settings` 仍是 `allow all` RLS，任何拿到 anon key 的人（repo 是公開的）都能讀寫刪；`settings.dafa_pass` 也讀得到。建議改成所有寫入都走需要 token 的 RPC，或改用 Supabase Auth
-- [ ] 舊密碼與大發帳密曾出現在公開 repo 歷史中：家人登入後各自「修改密碼」；大發密碼建議到大發網站更換後在系統「儲存帳號」
-
-- [ ] （新 session 持續開發的起點，見 handoff.md）
-- [ ] 「采蕨」包裹確認：2026-08-15 查 Supabase records（order_no/name/item/remark）皆無此資料，應已不在系統；若大發倉庫端仍有測試包裹，下次 syncDafa 可能再被推播進待認領，屆時再處理
-- [ ] RDQ 規格卡 `rdq/RDQ-spec-mobile-tb-import-20260815.md` 已 confirmed，但功能隨後全部移除（決策紀錄，供參考不執行）
-- [ ] gh-pages 分支仍含 `tb-bookmarklet.js`、`tb-import-mobile.js`（本次未處理）；若要徹底清除可另開 session 處理
+- [ ] 請管理員至 Supabase SQL Editor 執行一次 `supabase-migration-security-and-indexes.sql`（執行後即完成大發帳密私密化搬移與 `records.order_no` 唯一索引）
+- [ ] **安全性（後續進階）**：`records`／`batches`／`settings`／`settlements` 讀取與寫入目前仍為 anon RLS（方便前端直連與 Realtime）；若未來需完全封鎖外部 anon 寫入，可將資料表寫入全面改走帶 `p_token` 的 RPC
+- [ ] 舊密碼與大發帳密曾出現在公開 repo 早期歷史中：家人登入後各自「修改密碼」；大發密碼建議到大發網站更換後在系統「儲存帳號」
 
 ## 資料夾結構
 
-- `index.html`：主系統（單檔 PWA，含帳務結算與轉帳追蹤；包裹申報為單一表單＋手機貼單號，無淘寶書籤導入）
-- `sw.js`：Service Worker（v16）
+- `index.html`：主系統（單檔 PWA，含包裹登錄、AI 截圖／智慧貼上匯入、待認領管理、批次管理、帳務結算與轉帳追蹤）
+- `sw.js`：Service Worker（v17）
+- `supabase-migration-security-and-indexes.sql`：大發帳密移入 `app_secrets` 私密表 RPC ＋ `records.order_no` 唯一索引與時間索引
 - `supabase-migration-vision-import.sql`：AI 截圖辨識私密金鑰表（`app_secrets`）與 RPC
 - `chrome-extension/`：電腦版 Chrome / Edge 擴充套件（抓取淘寶訂單帶入確認表）
 - `supabase-migration-settlements.sql`：帳務結算與收款追蹤資料表（`settlements`）
 - `supabase-migration-app-users.sql`：人員帳號與後台管理（人員初始資料 SQL 含密碼，**不放 repo**）
+- `.github/workflows/deploy-pages.yml`：`master` 推送後自動部署 PWA 檔案至 `gh-pages`
+- `deploy-gh-pages.ps1`：免切分支的本機 `gh-pages` 部署腳本（使用系統 `%TEMP%`，避免雲端硬碟鎖定 `.git`）
 - `manifest.webmanifest` / `icon-192.png` / `icon-512.png` / `apple-touch-icon.png`：PWA 檔案
 - `code.gs` / `supabase-*.sql`：AppScript 與 Supabase 遷移腳本
 - `count_records.ps1`：單號統計腳本
@@ -94,7 +112,7 @@
 - 使用者：存在 Supabase `app_users`（後台管理分頁維護）；初始為 俊賢、榮吉、小惠、Hebe、弟、妹、育源、武昌、曉君，管理員 武昌、曉君；`DEFAULT_NAMES` 只在連不上資料庫且無快取時顯示
 - 登入：`USER_KEY='ts_user'` 存 `{name, admin, token}`；啟動時 `app_session(token)` 背景驗證（失效自動登出、同步管理員權限）；人員清單快取 `ts_staff_v1`
 - 人員 RPC：`app_list_names`、`app_login`（失敗回 `{error}` 不 raise，避免錯誤次數被 rollback）、`app_session`、`app_logout`、`app_change_my_password`、`app_list_users`、`app_add_user`、`app_set_password`、`app_update_user`、`app_rename_user`、`app_move_user`、`app_delete_user`；`app_users`/`app_sessions` 開 RLS 無 policy，前端只能透過 RPC 存取
-- 部署：master 與 gh-pages 無共同歷史；`git checkout master -- <files>` 同步→commit→push；用 `git rev-parse master:<f>` 比對 blob
+- 部署：本機工作目錄位於 Google 雲端硬碟，**保持在 `master` 分支不要切換分支**；`git push origin master` 後由 GitHub Actions 自動同步至 `gh-pages`，或執行 `.\deploy-gh-pages.ps1` 於 `%TEMP%` 同步推送 `gh-pages`
 
 ## 注意事項 ⚠️
 

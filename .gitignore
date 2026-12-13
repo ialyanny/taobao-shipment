@@ -1,0 +1,19 @@
+# Google Drive / Windows / macOS 系統檔與暫存檔
+desktop.ini
+Thumbs.db
+.DS_Store
+~$*
+*.tmp
+*.bak
+
+# 本機匯出或私人敏感檔案（公開 repo 嚴禁提交）
+dafa_packages_*.xlsx
+sensebar-agent-knowledge-vault-builder/
+temp_speech.mp3
+.env
+.env.*
+
+# Python / 工具環境
+.venv/
+__pycache__/
+*.pyc

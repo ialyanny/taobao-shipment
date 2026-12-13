@@ -1,0 +1,59 @@
+name: Sync PWA to gh-pages
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'index.html'
+      - 'sw.js'
+      - 'manifest.webmanifest'
+      - 'icon-192.png'
+      - 'icon-512.png'
+      - 'apple-touch-icon.png'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-gh-pages:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout master
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          path: master_src
+
+      - name: Checkout gh-pages
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: gh_pages
+
+      - name: Copy PWA files from master to gh-pages
+        run: |
+          cp master_src/index.html gh_pages/index.html
+          cp master_src/sw.js gh_pages/sw.js
+          cp master_src/manifest.webmanifest gh_pages/manifest.webmanifest
+          cp master_src/icon-192.png gh_pages/icon-192.png
+          cp master_src/icon-512.png gh_pages/icon-512.png
+          cp master_src/apple-touch-icon.png gh_pages/apple-touch-icon.png
+          rm -f gh_pages/tb-bookmarklet.js gh_pages/tb-import-mobile.js
+          cd gh_pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "gh-pages is already up to date."
+          else
+            SHORT_SHA=$(git -C ../master_src rev-parse --short HEAD)
+            git commit -m "deploy: auto-sync PWA from master (${SHORT_SHA})"
+            git push origin gh-pages
+          fi
