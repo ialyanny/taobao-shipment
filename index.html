@@ -849,6 +849,7 @@
           <button type="button" class="btn-clear" id="btnBillLineCopy">複製文字</button>
           <button type="button" class="btn-green" id="btnBillFlexSend">傳送 Flex 卡片 (LINE)</button>
           <a class="btn-clear line-share-btn" id="btnBillOpenLiff" style="display:none;" target="_blank" rel="noopener" href="#">改在 LINE 內開啟傳送</a>
+          <button type="button" class="btn-clear" id="btnBillLiffRelogin" style="display:none;">重新登入 LINE</button>
           <button type="button" class="btn-clear" data-close="billLineOverlay">關閉</button>
         </div>
         <div id="billFlexStatus" class="field-hint" style="margin-top:8px;"></div>
@@ -1497,6 +1498,7 @@
         renderAll();
       }
       function applyData(d) {
+        hasFreshServerData = true;
         var sig = dataSig(d);
         records = d.records;
         batches = d.batches;
@@ -3822,7 +3824,11 @@
       var pendingFlexBillId = '';
       var liffResumeHandled = false;
       var liffResumeInFlight = false;
+      var hasFreshServerData = false;
 
+      function isMobileDevice() {
+        return /iPhone|iPad|iPod|Android/i.test((window.navigator && window.navigator.userAgent) || '');
+      }
       function isStandalonePwa() {
         return (window.navigator && window.navigator.standalone === true) ||
           (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
@@ -3854,9 +3860,6 @@
           if (fb) {
             pendingFlexBillId = fb;
             try { sessionStorage.setItem('ts_pending_flex_bill', fb); } catch (e) {}
-            if (!liffOAuthReturn && history && history.replaceState && !sp.get('liff.state')) {
-              history.replaceState(null, '', liffCleanUrl());
-            }
           } else {
             try { pendingFlexBillId = sessionStorage.getItem('ts_pending_flex_bill') || ''; } catch (e) {}
           }
@@ -3891,6 +3894,7 @@
           try { billId = sessionStorage.getItem('ts_pending_flex_bill') || ''; } catch (e) {}
         }
         if (!liffOAuthReturn && !billId) return;
+        if (billId && !hasFreshServerData && sb && sb.channel && navigator.onLine !== false) return;
 
         var target = billId ? settlements.find(function (x) { return x.id === billId; }) : null;
         if (billId && !target) return; // 等 settlements 從資料庫載入後再觸發
@@ -3904,8 +3908,11 @@
 
         initPromise.then(function (liffObj) {
           liffResumeHandled = true;
-          if (liffOAuthReturn && history && history.replaceState) {
+          if ((liffOAuthReturn || billId) && history && history.replaceState) {
             try { history.replaceState(null, '', liffCleanUrl()); } catch (e) {}
+          }
+          if (liffOAuthReturn) {
+            try { sessionStorage.removeItem('ts_liff_reauth_tried'); } catch (e) {}
           }
           if (!target) return;
           pendingFlexBillId = '';
@@ -3928,6 +3935,27 @@
           liffResumeInFlight = false;
         });
       }
+      function reloginBillLiff() {
+        if (!lineLiffId) { openLiffConfigModal(); return; }
+        var s = billLineTarget;
+        var btn = $('btnBillLiffRelogin');
+        if (btn) btn.disabled = true;
+        setBillFlexStatus('正在清除舊憑證並前往 LINE 重新登入…');
+        loadLiffSdk().then(function (liffObj) {
+          return initLiff(liffObj).then(function () {
+            try { if (liffObj.isLoggedIn && liffObj.isLoggedIn() && liffObj.logout) liffObj.logout(); } catch (e) {}
+            try {
+              if (s && s.id) sessionStorage.setItem('ts_pending_flex_bill', s.id);
+              sessionStorage.removeItem('ts_liff_reauth_tried');
+            } catch (e) {}
+            liffObj.login({ redirectUri: liffCleanUrl() });
+          });
+        }).catch(function (e) {
+          setBillFlexStatus('重新登入 LINE 失敗：' + (e && e.message ? e.message : e), 'err');
+        }).then(function () {
+          if (btn) btn.disabled = false;
+        });
+      }
       function sendBillFlex(s) {
         if (!s) return;
         if (!lineLiffId) {
@@ -3935,8 +3963,8 @@
           openLiffConfigModal();
           return;
         }
-        // iOS/Android 主畫面 PWA 與 Safari 儲存區隔離，直接以 LIFF 連結喚起 LINE 內開啟最穩定
-        if (isStandalonePwa() && !isInLineBrowser()) {
+        // 僅手機主畫面 PWA（iOS/Android）因與 Safari 儲存區隔離，直接以 LIFF 連結喚起 LINE App 內開啟
+        if (isMobileDevice() && isStandalonePwa() && !isInLineBrowser()) {
           setBillFlexStatus('正在開啟 LINE 傳送 Flex 卡片…');
           location.href = 'https://liff.line.me/' + encodeURIComponent(lineLiffId) + '?flexbill=' + encodeURIComponent(s.id);
           return;
@@ -3957,7 +3985,10 @@
             }
             setBillFlexStatus('正在開啟 LINE 好友選擇器…');
             return liffObj.shareTargetPicker([buildBillFlexMessage(s)]).then(function (res) {
-              try { sessionStorage.removeItem('ts_pending_flex_bill'); } catch (e) {}
+              try {
+                sessionStorage.removeItem('ts_pending_flex_bill');
+                sessionStorage.removeItem('ts_liff_reauth_tried');
+              } catch (e) {}
               if (res) {
                 setBillFlexStatus('✅ 已傳送 LINE Flex 請款卡片', 'ok');
                 showToast('已傳送 LINE Flex 請款卡片');
@@ -3967,7 +3998,23 @@
             });
           });
         }).catch(function (e) {
-          var msg = 'LINE Flex 傳送失敗：' + (e && e.message ? e.message : e);
+          var codeStr = (e && e.code) ? ('[' + e.code + '] ') : '';
+          var rawMsg = (e && e.message) ? String(e.message) : String(e || '');
+          if (!isInLineBrowser() && /401|403|token|expired|unauthoriz|invalid_grant|revok/i.test(codeStr + ' ' + rawMsg)) {
+            var tried = false;
+            try { tried = sessionStorage.getItem('ts_liff_reauth_tried') === '1'; } catch (err) {}
+            if (!tried && window.liff && window.liff.login) {
+              try {
+                sessionStorage.setItem('ts_liff_reauth_tried', '1');
+                sessionStorage.setItem('ts_pending_flex_bill', s.id);
+              } catch (err) {}
+              setBillFlexStatus('LINE 登入憑證已過期，正在自動重新登入 LINE…');
+              try { if (window.liff.logout) window.liff.logout(); } catch (err) {}
+              window.liff.login({ redirectUri: liffCleanUrl() });
+              return;
+            }
+          }
+          var msg = 'LINE Flex 傳送失敗：' + codeStr + rawMsg + '（可點「重新登入 LINE」或「改在 LINE 內開啟傳送」再試）';
           setBillFlexStatus(msg, 'err');
           showToast(msg);
         }).then(function () {
@@ -4010,6 +4057,10 @@
           } else {
             openLiffBtn.style.display = 'none';
           }
+        }
+        var reloginBtn = $('btnBillLiffRelogin');
+        if (reloginBtn) {
+          reloginBtn.style.display = (lineLiffId && !isInLineBrowser()) ? '' : 'none';
         }
         if (isImg) {
           updateBillImagePreview(billLineTarget);
@@ -5813,6 +5864,7 @@
         if ($('btnBillModeImage')) $('btnBillModeImage').addEventListener('click', function () { billLineMode = 'image'; renderBillLineModal(); });
         if ($('btnBillLineCopy')) $('btnBillLineCopy').addEventListener('click', function () { copyLineText($('billLineText').textContent || ''); });
         if ($('btnBillFlexSend')) $('btnBillFlexSend').addEventListener('click', function () { sendBillFlex(billLineTarget); });
+        if ($('btnBillLiffRelogin')) $('btnBillLiffRelogin').addEventListener('click', reloginBillLiff);
         if ($('btnBillImgCopy')) $('btnBillImgCopy').addEventListener('click', copyBillImage);
         if ($('btnBillImgShare')) $('btnBillImgShare').addEventListener('click', shareBillImage);
         if ($('btnBillImgDown')) $('btnBillImgDown').addEventListener('click', downloadBillImage);
