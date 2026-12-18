@@ -83,6 +83,9 @@
   - 僅行動裝置 PWA（`isMobileDevice() && isStandalonePwa()`）才跳轉 `liff.line.me`，桌面版 Chrome/Edge PWA 維持原地走 `liff.login()` + `shareTargetPicker`。
   - 新增外部瀏覽器 LINE Access Token 過期偵測（`401`/`403`/`token`/`expired` 等）自動 `liff.logout()` + `liff.login()`（以 `sessionStorage.ts_liff_reauth_tried` 防迴圈），並於請款視窗新增 **「重新登入 LINE」** 按鈕與完整錯誤碼顯示。
   - 修正 `readLiffLaunchParams()` 過早清理 URL 參數的時機（改於 `liff.init()` 成功後再清），並以 `hasFreshServerData` 確保回跳時等候最新帳單資料載入；`sw.js` → v19
+- [x] **大字體一列一包裹帳單圖片 ＋ 未結帳款項自動合併請款**（2026-12-18）：
+  - `renderBillCanvas()` 改為「一列一個包裹」卡片式排版並全面放大字體（品項 `27px`、金額 `29px`、單號／費用 `22px`、合計 `38px`，2x 解析度 `1440px` 寬），手機免放大即可清楚閱讀。
+  - 同一對象若有多筆未結帳／部分收款帳單，開啟「LINE 請款」預設自動合併（附 `#chkBillMergeUnpaid` 勾選切換），同步產出合併後的 Flex 卡片、PNG 帳單圖片與純文字明細；`sw.js` → v20
 
 ## 待辦 🚧
 
@@ -93,7 +96,7 @@
 ## 資料夾結構
 
 - `index.html`：主系統（單檔 PWA，含包裹登錄、AI 截圖／智慧貼上匯入、待認領管理、批次管理、帳務結算與轉帳追蹤）
-- `sw.js`：Service Worker（v19）
+- `sw.js`：Service Worker（v20）
 - `supabase-migration-security-and-indexes.sql`：大發帳密移入 `app_secrets` 私密表 RPC ＋ `records.order_no` 唯一索引與時間索引
 - `supabase-migration-vision-import.sql`：AI 截圖辨識私密金鑰表（`app_secrets`）與 RPC
 - `chrome-extension/`：電腦版 Chrome / Edge 擴充套件（抓取淘寶訂單帶入確認表）
