@@ -3515,6 +3515,27 @@
         return billLineTarget;
       }
 
+      function fmtDateSlash(ts) {
+        if (!ts) return '';
+        var d = new Date(ts);
+        if (isNaN(d.getTime())) return '';
+        function p(x) { return x < 10 ? '0' + x : '' + x; }
+        return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate());
+      }
+      function billArrivedDateStr(b) {
+        if (!b) return '';
+        var best = 0;
+        (b.items || []).forEach(function (it) {
+          if (!it.isExtra && it.arrivedDate) best = Math.max(best, toNum(it.arrivedDate));
+        });
+        if (!best) {
+          (b.items || []).forEach(function (it) {
+            if (it.arrivedDate) best = Math.max(best, toNum(it.arrivedDate));
+          });
+        }
+        if (!best && b.createdAt) best = toNum(b.createdAt);
+        return best ? fmtDateSlash(best) : '';
+      }
       function billTargetTitle(s) {
         var extraMembers = (s.members || []).filter(function (m) { return m && m !== s.groupName; });
         return s.groupName + (extraMembers.length ? '（含' + extraMembers.join('、') + '）' : '');
@@ -3523,10 +3544,13 @@
         var multiMember = (s.members || []).length > 1;
         var sep = '────────────────';
         var due = s.isMerged ? s.dueTwd : billDueTwd(s);
+        var singleDate = !s.isMerged ? billArrivedDateStr(s) : '';
         var lines = [
           s.isMerged ? '📦 淘寶集運合併請款單' : '📦 淘寶集運請款單',
           '對象：' + billTargetTitle(s),
-          s.isMerged ? ('合併未結帳（' + s.sourceBills.length + ' 筆）：' + s.batchName) : ('批次：' + s.batchName),
+          s.isMerged
+            ? ('合併未結帳（' + s.sourceBills.length + ' 筆）：' + s.batchName)
+            : ('批次：' + s.batchName + (singleDate ? ('（' + singleDate + ' 到貨）') : '')),
           sep
         ];
         if (mode === 'detail') {
@@ -3549,13 +3573,12 @@
             }
           };
           if (s.isMerged) {
-            var seq = 0;
             s.sourceBills.forEach(function (b, bi) {
               if (bi > 0) lines.push('');
-              lines.push('【' + b.batchName + '（小計 NT$ ' + billDueTwd(b) + '）】');
-              (b.items || []).forEach(function (it) {
-                seq++;
-                pushItemLines(it, seq);
+              var dStr = billArrivedDateStr(b);
+              lines.push('【' + b.batchName + (dStr ? ('｜' + dStr + ' 到貨') : '') + '｜小計 NT$ ' + billDueTwd(b) + '】');
+              (b.items || []).forEach(function (it, idx) {
+                pushItemLines(it, idx + 1);
               });
             });
           } else {
@@ -3595,23 +3618,24 @@
       }
       function renderBillCanvas(s) {
         var items = s.items || [];
-        var W = 720;
-        var headerH = 172;
-        var sectionH = 56;
-        var rowH = 132;
+        var W = 780;
+        var headerH = 140;
+        var thH = 44;
+        var sectionH = 44;
+        var rowH = 74;
         var hasPartial = toNum(s.paidAmount) > 0;
-        var footerH = 200 + (hasPartial ? 38 : 0) + (s.note ? 38 : 0);
+        var footerH = 158 + (hasPartial ? 32 : 0) + (s.note ? 30 : 0);
 
         var blocks = [];
         if (s.isMerged && s.sourceBills && s.sourceBills.length) {
-          var seq = 0;
           s.sourceBills.forEach(function (b) {
             var bDue = billDueTwd(b);
+            var dStr = billArrivedDateStr(b);
+            var lbl = b.batchName + (dStr ? ('（' + dStr + ' 到貨）') : '');
             var subLbl = '小計 NT$ ' + bDue + (b.status === 'partial' ? ('（已收 NT$ ' + Math.round(toNum(b.paidAmount)) + '）') : '');
-            blocks.push({ type: 'section', label: b.batchName, subLabel: subLbl });
-            (b.items || []).forEach(function (it) {
-              seq++;
-              blocks.push({ type: 'item', idx: seq, it: it });
+            blocks.push({ type: 'section', label: lbl, subLabel: subLbl });
+            (b.items || []).forEach(function (it, idx) {
+              blocks.push({ type: 'item', idx: idx + 1, it: it });
             });
           });
         } else {
@@ -3621,10 +3645,10 @@
         }
 
         var bodyH = 0;
-        if (!blocks.length) bodyH = 96;
+        if (!blocks.length) bodyH = rowH;
         else blocks.forEach(function (bl) { bodyH += (bl.type === 'section' ? sectionH : rowH); });
 
-        var H = headerH + bodyH + footerH;
+        var H = headerH + thH + bodyH + footerH;
         var dpr = 2;
         var canvas = document.createElement('canvas');
         canvas.width = W * dpr;
@@ -3637,45 +3661,61 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, W, H);
 
-        // 紫色標頭（大字體）
+        // 紫色標頭
         ctx.fillStyle = '#673ab7';
         ctx.fillRect(0, 0, W, headerH);
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 36px ' + font;
-        ctx.fillText(s.isMerged ? '淘寶集運合併請款單' : '淘寶集運請款單', 26, 56);
-        ctx.font = '24px ' + font;
+        ctx.font = 'bold 32px ' + font;
+        ctx.fillText(s.isMerged ? '淘寶集運合併請款單' : '淘寶集運請款單', 20, 48);
+        ctx.font = '21px ' + font;
         ctx.fillStyle = '#ede7f6';
-        ctx.fillText(fitCanvasText(ctx, '對象：' + billTargetTitle(s), W - 210), 26, 102);
-        ctx.font = '22px ' + font;
+        ctx.fillText(fitCanvasText(ctx, '對象：' + billTargetTitle(s), W - 200), 20, 86);
+        ctx.font = '20px ' + font;
+        var singleDate = !s.isMerged ? billArrivedDateStr(s) : '';
         var batchLine = s.isMerged
           ? ('合併 ' + s.sourceBills.length + ' 筆未結帳：' + s.batchName)
-          : ('批次：' + s.batchName);
-        ctx.fillText(fitCanvasText(ctx, batchLine, W - 52), 26, 140);
+          : ('批次：' + s.batchName + (singleDate ? ('（' + singleDate + ' 到貨）') : ''));
+        ctx.fillText(fitCanvasText(ctx, batchLine, W - 40), 20, 118);
 
         // 右上角狀態膠囊
         var stLabel = s.status === 'paid' ? '已轉帳 ✓' : (s.status === 'partial' ? '部分收款' : '未轉帳');
         var stBg = s.status === 'paid' ? '#e6f4ea' : (s.status === 'partial' ? '#e8f0fe' : '#fdecea');
         var stFg = s.status === 'paid' ? '#1e8e3e' : (s.status === 'partial' ? '#1a73e8' : '#d93025');
-        ctx.font = 'bold 20px ' + font;
-        var pillW = Math.max(114, ctx.measureText(stLabel).width + 36);
-        var pillX = W - pillW - 24;
+        ctx.font = 'bold 18px ' + font;
+        var pillW = Math.max(104, ctx.measureText(stLabel).width + 32);
+        var pillX = W - pillW - 20;
         ctx.fillStyle = stBg;
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(pillX, 24, pillW, 42, 21); else ctx.rect(pillX, 24, pillW, 42);
+        if (ctx.roundRect) ctx.roundRect(pillX, 20, pillW, 36, 18); else ctx.rect(pillX, 20, pillW, 36);
         ctx.fill();
         ctx.fillStyle = stFg;
         ctx.textAlign = 'center';
-        ctx.fillText(stLabel, pillX + pillW / 2, 52);
+        ctx.fillText(stLabel, pillX + pillW / 2, 44);
         ctx.textAlign = 'left';
 
-        // 一列一個包裹（大字體卡片列）
+        // 表頭（維持原 6 欄緊湊橫排格式，放大字體、消除中間空白）
         var y = headerH;
+        ctx.fillStyle = '#f3f0f8';
+        ctx.fillRect(0, y, W, thH);
+        ctx.fillStyle = '#512da8';
+        ctx.font = 'bold 18px ' + font;
+        var cols = { idx: 16, item: 50, wt: 408, goods: 528, ship: 632, twd: 764 };
+        ctx.fillText('#', cols.idx, y + 28);
+        ctx.fillText('品項 / 單號', cols.item, y + 28);
+        ctx.textAlign = 'right';
+        ctx.fillText('重量', cols.wt, y + 28);
+        ctx.fillText('親情卡(¥)', cols.goods, y + 28);
+        ctx.fillText('運費(¥)', cols.ship, y + 28);
+        ctx.fillText('台幣(NT$)', cols.twd, y + 28);
+        ctx.textAlign = 'left';
+        y += thH;
+
         var multiMember = (s.members || []).length > 1;
         if (!blocks.length) {
           ctx.fillStyle = '#80868b';
-          ctx.font = '22px ' + font;
-          ctx.fillText('（無明細項目）', 26, y + 54);
-          y += 96;
+          ctx.font = '20px ' + font;
+          ctx.fillText('（無明細項目）', cols.item, y + 44);
+          y += rowH;
         } else {
           var itemStripe = 0;
           blocks.forEach(function (bl) {
@@ -3683,11 +3723,11 @@
               ctx.fillStyle = '#ede7f6';
               ctx.fillRect(0, y, W, sectionH);
               ctx.fillStyle = '#512da8';
-              ctx.font = 'bold 23px ' + font;
-              ctx.fillText(fitCanvasText(ctx, '▸ ' + bl.label, W - 260), 26, y + 36);
+              ctx.font = 'bold 19px ' + font;
+              ctx.fillText(fitCanvasText(ctx, '▸ ' + bl.label, W - 260), 16, y + 29);
               ctx.textAlign = 'right';
-              ctx.font = 'bold 22px ' + font;
-              ctx.fillText(bl.subLabel, W - 26, y + 36);
+              ctx.font = 'bold 18px ' + font;
+              ctx.fillText(bl.subLabel, cols.twd, y + 29);
               ctx.textAlign = 'left';
               y += sectionH;
               return;
@@ -3698,52 +3738,44 @@
               ctx.fillRect(0, y, W, rowH);
             }
             itemStripe++;
-            ctx.strokeStyle = '#dfe1e6';
-            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = '#e6e8ec';
+            ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(22, y + rowH);
-            ctx.lineTo(W - 22, y + rowH);
+            ctx.moveTo(16, y + rowH);
+            ctx.lineTo(W - 16, y + rowH);
             ctx.stroke();
 
-            // 第 1 行：序號＋品項（左）｜ 金額 NT$（右）
-            var title = bl.idx + '. ' + (it.item || '（未填品項）') + ((multiMember && it.name) ? ' 〔' + it.name + '〕' : '');
+            ctx.fillStyle = '#5f6368';
+            ctx.font = '20px ' + font;
+            ctx.fillText(String(bl.idx), cols.idx, y + 34);
+
+            var title = (it.item || '（未填品項）') + ((multiMember && it.name) ? ' 〔' + it.name + '〕' : '');
             ctx.fillStyle = '#202124';
-            ctx.font = 'bold 27px ' + font;
-            ctx.fillText(fitCanvasText(ctx, title, W - 210), 26, y + 42);
+            ctx.font = 'bold 22px ' + font;
+            ctx.fillText(fitCanvasText(ctx, title, 265), cols.item, y + 32);
+
+            ctx.fillStyle = '#5f6368';
+            ctx.font = '18px Consolas, "Courier New", monospace';
+            ctx.fillText(it.orderNo ? String(it.orderNo) : (it.isExtra ? '額外項目' : '-'), cols.item, y + 58);
 
             ctx.textAlign = 'right';
-            ctx.font = 'bold 29px ' + font;
-            ctx.fillStyle = '#512da8';
-            ctx.fillText('NT$ ' + Math.round(toNum(it.twd)), W - 26, y + 43);
-            ctx.textAlign = 'left';
-
-            // 第 2 行：單號
-            ctx.fillStyle = '#5f6368';
-            ctx.font = '22px Consolas, "Courier New", monospace';
-            var orderStr = it.orderNo ? ('單號：' + it.orderNo) : (it.isExtra ? '額外項目' : '單號：-');
-            ctx.fillText(fitCanvasText(ctx, orderStr, W - 52), 26, y + 80);
-
-            // 第 3 行：親情卡代付＋重量＋海快運費
+            ctx.font = '20px ' + font;
+            ctx.fillStyle = '#202124';
+            ctx.fillText(round2(toNum(it.weight)) + ' kg', cols.wt, y + 44);
             var gAmt = round2(toNum(it.amount));
-            var wt = round2(toNum(it.weight));
-            var ship = round2(toNum(it.shipRmb));
-            var costText = '';
-            if (gAmt !== 0 && (wt > 0 || ship > 0)) {
-              costText = '親情卡 ¥' + gAmt + '　＋　運費 ¥' + ship + '（' + wt + ' kg）';
-            } else if (gAmt !== 0) {
-              costText = '親情卡 / 代付 ¥' + gAmt;
-            } else {
-              costText = '重量 ' + wt + ' kg　｜　海快運費 ¥' + ship;
-            }
-            ctx.fillStyle = gAmt !== 0 ? '#d96b00' : '#3c4043';
-            ctx.font = '22px ' + font;
-            ctx.fillText(fitCanvasText(ctx, costText, W - 52), 26, y + 114);
-
+            ctx.fillStyle = gAmt !== 0 ? '#e37400' : '#80868b';
+            ctx.fillText(gAmt !== 0 ? '¥' + gAmt : '-', cols.goods, y + 44);
+            ctx.fillStyle = '#202124';
+            ctx.fillText('¥' + round2(toNum(it.shipRmb)), cols.ship, y + 44);
+            ctx.font = 'bold 22px ' + font;
+            ctx.fillStyle = '#512da8';
+            ctx.fillText('NT$ ' + Math.round(toNum(it.twd)), cols.twd, y + 44);
+            ctx.textAlign = 'left';
             y += rowH;
           });
         }
 
-        // 底部合計區（大字體）
+        // 底部合計區
         ctx.fillStyle = '#f8f4fe';
         ctx.fillRect(0, y, W, footerH);
         ctx.strokeStyle = '#d7c9f2';
@@ -3753,36 +3785,36 @@
         ctx.lineTo(W, y);
         ctx.stroke();
 
-        var fy = y + 42;
+        var fy = y + 36;
         ctx.fillStyle = '#202124';
-        ctx.font = '23px ' + font;
+        ctx.font = '20px ' + font;
         var metaSummary = '共 ' + items.length + ' 件　｜　總重 ' + round2(toNum(s.totalWeight)) + ' kg';
-        if (s.shipRate && s.fxRate) metaSummary += '　｜　海快 ' + s.shipRate + ' / 匯率 ' + s.fxRate;
+        if (s.shipRate && s.fxRate) metaSummary += '　｜　海快 ' + s.shipRate + ' 元/kg　｜　匯率 ' + s.fxRate;
         else if (s.isMerged) metaSummary += '　｜　合併 ' + s.sourceBills.length + ' 筆未結帳';
-        ctx.fillText(fitCanvasText(ctx, metaSummary, W - 52), 26, fy);
+        ctx.fillText(fitCanvasText(ctx, metaSummary, W - 40), 20, fy);
 
-        fy += 38;
-        ctx.fillText(fitCanvasText(ctx, '親情卡 ¥' + round2(toNum(s.totalGoodsRmb)) + ' ＋ 運費 ¥' + round2(toNum(s.totalShipRmb)) + ' ＝ ¥' + round2(toNum(s.totalRmb)), W - 52), 26, fy);
+        fy += 32;
+        ctx.fillText(fitCanvasText(ctx, '親情卡代付：¥' + round2(toNum(s.totalGoodsRmb)) + '　＋　海快運費：¥' + round2(toNum(s.totalShipRmb)) + '　＝　¥' + round2(toNum(s.totalRmb)), W - 40), 20, fy);
 
         if (hasPartial) {
-          fy += 38;
-          ctx.font = 'bold 23px ' + font;
+          fy += 32;
+          ctx.font = 'bold 20px ' + font;
           ctx.fillStyle = '#1a73e8';
-          ctx.fillText('原合計 NT$ ' + Math.round(toNum(s.totalTwd)) + '　｜　已收 NT$ ' + Math.round(toNum(s.paidAmount)), 26, fy);
+          ctx.fillText('原合計 NT$ ' + Math.round(toNum(s.totalTwd)) + '　｜　已收 NT$ ' + Math.round(toNum(s.paidAmount)), 20, fy);
         }
 
-        fy += 58;
+        fy += 48;
         var due = s.isMerged ? s.dueTwd : billDueTwd(s);
         ctx.fillStyle = '#512da8';
-        ctx.font = 'bold 38px ' + font;
+        ctx.font = 'bold 34px ' + font;
         var dueLabel = hasPartial ? '尚欠應付台幣：NT$ ' : (s.isMerged ? '合計應付台幣：NT$ ' : '應付台幣：NT$ ');
-        ctx.fillText(dueLabel + due, 26, fy);
+        ctx.fillText(dueLabel + due, 20, fy);
 
         if (s.note) {
-          fy += 40;
+          fy += 32;
           ctx.fillStyle = '#5f6368';
-          ctx.font = '21px ' + font;
-          ctx.fillText(fitCanvasText(ctx, '備註：' + s.note, W - 52), 26, fy);
+          ctx.font = '18px ' + font;
+          ctx.fillText(fitCanvasText(ctx, '備註：' + s.note, W - 40), 20, fy);
         }
         return canvas;
       }
@@ -3884,9 +3916,10 @@
 
         var itemBoxes = [];
         if (s.isMerged && s.sourceBills && s.sourceBills.length) {
-          var seq = 0, used = 0;
+          var used = 0;
           s.sourceBills.forEach(function (b, bi) {
             if (used >= maxItems) return;
+            var dStr = billArrivedDateStr(b);
             itemBoxes.push({
               type: 'box',
               layout: 'horizontal',
@@ -3895,14 +3928,13 @@
               paddingAll: '6px',
               margin: bi > 0 ? 'md' : 'none',
               contents: [
-                { type: 'text', text: '▸ ' + b.batchName, size: 'xs', weight: 'bold', color: '#512da8', flex: 2, wrap: true },
+                { type: 'text', text: '▸ ' + b.batchName + (dStr ? ('（' + dStr + ' 到貨）') : ''), size: 'xs', weight: 'bold', color: '#512da8', flex: 2, wrap: true },
                 { type: 'text', text: 'NT$ ' + billDueTwd(b), size: 'xs', weight: 'bold', color: '#512da8', align: 'end', flex: 1 }
               ]
             });
-            (b.items || []).forEach(function (it) {
-              seq++;
+            (b.items || []).forEach(function (it, idx) {
               if (used < maxItems) {
-                itemBoxes.push(makeFlexItemBox(it, seq));
+                itemBoxes.push(makeFlexItemBox(it, idx + 1));
                 used++;
               }
             });
@@ -3968,6 +4000,7 @@
           footerContents.push({ type: 'text', text: '原合計 NT$ ' + Math.round(toNum(s.totalTwd)) + '，已收 NT$ ' + Math.round(toNum(s.paidAmount)), size: 'xs', color: '#1a73e8', margin: 'xs', align: 'end' });
         }
         var altPrefix = '【淘寶集運請款】' + s.groupName + (s.isMerged ? (' 合併 ' + s.sourceBills.length + ' 筆未結帳') : '');
+        var singleDate = !s.isMerged ? billArrivedDateStr(s) : '';
         return {
           type: 'flex',
           altText: altPrefix + ' 應付 NT$ ' + due,
@@ -3981,7 +4014,7 @@
               paddingAll: '14px',
               contents: [
                 { type: 'text', text: s.isMerged ? '📦 淘寶集運合併請款單' : '📦 淘寶集運請款單', color: '#ffffff', weight: 'bold', size: 'md' },
-                { type: 'text', text: '對象：' + billTargetTitle(s) + '｜' + (s.isMerged ? ('合併 ' + s.sourceBills.length + ' 筆未結帳') : s.batchName), color: '#ede7f6', size: 'xs', margin: 'xs', wrap: true }
+                { type: 'text', text: '對象：' + billTargetTitle(s) + '｜' + (s.isMerged ? ('合併 ' + s.sourceBills.length + ' 筆未結帳') : (s.batchName + (singleDate ? ('（' + singleDate + ' 到貨）') : ''))), color: '#ede7f6', size: 'xs', margin: 'xs', wrap: true }
               ]
             },
             body: {
