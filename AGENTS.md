@@ -86,6 +86,9 @@
 - [x] **大字體一列一包裹帳單圖片 ＋ 未結帳款項自動合併請款**（2026-12-18）：
   - `renderBillCanvas()` 改為「一列一個包裹」卡片式排版並全面放大字體（品項 `27px`、金額 `29px`、單號／費用 `22px`、合計 `38px`，2x 解析度 `1440px` 寬），手機免放大即可清楚閱讀。
   - 同一對象若有多筆未結帳／部分收款帳單，開啟「LINE 請款」預設自動合併（附 `#chkBillMergeUnpaid` 勾選切換），同步產出合併後的 Flex 卡片、PNG 帳單圖片與純文字明細；`sw.js` → v20
+- [x] **合併請款分批重新計數＋到貨日期標示＋緊湊大字體表格圖片**（2026-12-18）：
+  - 合併多筆未結帳時，純文字、Flex 卡片與帳單圖片在每批次標上到貨日期（`YYYY/MM/DD 到貨`），且每批次包裹序號皆從 `1.` 重新計數。
+  - `renderBillCanvas()` 維持原本 6 欄橫排表格結構，放大字體（品項／台幣 `22px`、單號 `18px`、重量／親情卡／運費 `20px`、合計 `34px`，`1560px` 寬）並消除中間多餘空白；`sw.js` → v21
 
 ## 待辦 🚧
 
@@ -96,7 +99,7 @@
 ## 資料夾結構
 
 - `index.html`：主系統（單檔 PWA，含包裹登錄、AI 截圖／智慧貼上匯入、待認領管理、批次管理、帳務結算與轉帳追蹤）
-- `sw.js`：Service Worker（v20）
+- `sw.js`：Service Worker（v21）
 - `supabase-migration-security-and-indexes.sql`：大發帳密移入 `app_secrets` 私密表 RPC ＋ `records.order_no` 唯一索引與時間索引
 - `supabase-migration-vision-import.sql`：AI 截圖辨識私密金鑰表（`app_secrets`）與 RPC
 - `chrome-extension/`：電腦版 Chrome / Edge 擴充套件（抓取淘寶訂單帶入確認表）
